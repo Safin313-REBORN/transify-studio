@@ -33,7 +33,7 @@ window.TransifySign = {
   sentenceTokens: [],
   smoothedSentence: '',
 
-  RING_CIRC: 201.06,
+  RING_CIRC: 251.33,
 
   init() {
     this.videoEl = document.getElementById('sign-video');
@@ -50,6 +50,14 @@ window.TransifySign = {
     this.bindEvents();
     this.applyLexiconUI();
     this.renderSentence();
+    requestAnimationFrame(() => this.syncTabSlider());
+    window.addEventListener('resize', () => this.syncTabSlider());
+  },
+
+  syncTabSlider() {
+    const active = document.querySelector('.sign-mode-tab.active');
+    const slider = document.getElementById('sign-tab-slider');
+    window.TransifyUI?.positionPillSlider?.(active, slider);
   },
 
   buildAlphabetGrid() {
@@ -162,6 +170,7 @@ window.TransifySign = {
 
     wPane?.classList.toggle('active', isWords);
     lPane?.classList.toggle('active', !isWords);
+    requestAnimationFrame(() => this.syncTabSlider());
 
     window.TransifyUI.announce(isWords ? 'Switched to Sign word mode' : 'Switched to Letters A to Z mode');
   },
@@ -310,9 +319,9 @@ window.TransifySign = {
     const overlay = document.getElementById('camera-overlay');
     if (overlay) overlay.style.display = 'flex';
     document.getElementById('camera-overlay-icon')?.classList.remove('is-error');
-    document.getElementById('camera-overlay-title').textContent = 'Start the camera to translate signs';
-    document.getElementById('camera-overlay-body').textContent = 'Camera frames are processed to recognize your signs. Video is never stored.';
-    document.getElementById('start-camera-btn').textContent = 'Start camera';
+    document.getElementById('camera-overlay-title').textContent = 'Camera Input Inactive';
+    document.getElementById('camera-overlay-body').textContent = 'Start your camera to detect 21-point hand landmarks in real time, or test gestures directly on the right.';
+    document.getElementById('start-camera-btn').textContent = 'Start Camera';
 
     this.setStatus('off', 'Camera is off');
     this.setStatusLine('Camera is off — start camera or preview a gesture below.');
@@ -440,12 +449,14 @@ window.TransifySign = {
     const displayEl = document.getElementById('pred-word-display');
     if (displayEl) {
       if (this.wordAnimTimer) clearTimeout(this.wordAnimTimer);
-      displayEl.classList.remove('is-idle');
+      displayEl.classList.remove('is-idle', 'word-pop');
       displayEl.classList.toggle('bn', hasBn);
       displayEl.textContent = word;
+      void displayEl.offsetWidth;
+      displayEl.classList.add('word-pop');
 
-      let size = 64;
-      const minSize = 32;
+      let size = 72;
+      const minSize = 36;
       displayEl.style.fontSize = `${size}px`;
       while (displayEl.scrollWidth > displayEl.clientWidth && size > minSize) {
         size -= 2;
@@ -461,7 +472,7 @@ window.TransifySign = {
     const confPct = document.getElementById('pred-conf-pct');
     if (ring) {
       ring.style.strokeDashoffset = String(this.RING_CIRC * (1 - Math.min(1, Math.max(0, conf))));
-      ring.style.stroke = '#0D7A5F';
+      ring.style.stroke = '#10B981';
     }
     if (confPct) confPct.textContent = `${pct}%`;
 
@@ -533,16 +544,16 @@ window.TransifySign = {
     const pts = this.lastLandmarks.map(p => [offX + (1 - p[0]) * drawW, offY + p[1] * drawH]);
     const states = this.lastFingerStates || [true, true, true, true, true];
 
-    const activeColor = confirmed ? '#22C55E' : '#FFCB05';
-    const foldedColor = 'rgba(139, 148, 158, 0.55)';
-    const palmColor = confirmed ? 'rgba(63, 185, 140, 0.9)' : 'rgba(46, 163, 184, 0.92)';
+    const activeColor = confirmed ? '#10B981' : '#38BDF8';
+    const foldedColor = 'rgba(148, 163, 184, 0.5)';
+    const palmColor = confirmed ? 'rgba(16, 185, 129, 0.9)' : 'rgba(59, 130, 246, 0.92)';
 
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
     // Translucent palm triangle
-    ctx.fillStyle = confirmed ? 'rgba(63, 185, 140, 0.14)' : 'rgba(46, 163, 184, 0.14)';
+    ctx.fillStyle = confirmed ? 'rgba(16, 185, 129, 0.14)' : 'rgba(59, 130, 246, 0.14)';
     ctx.beginPath();
     ctx.moveTo(pts[0][0], pts[0][1]);
     ctx.lineTo(pts[5][0], pts[5][1]);

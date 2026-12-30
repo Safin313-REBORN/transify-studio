@@ -38,6 +38,21 @@ window.TransifyUI = {
     }
   },
 
+  positionPillSlider(activeEl, sliderEl) {
+    if (!activeEl || !sliderEl) return;
+    const width = activeEl.offsetWidth;
+    if (width <= 0) return;
+    sliderEl.style.width = `${width}px`;
+    sliderEl.style.transform = `translateX(${activeEl.offsetLeft}px)`;
+    sliderEl.style.opacity = '1';
+  },
+
+  syncNavSlider() {
+    const activeLink = document.querySelector('#nav-primary .nav-link.active');
+    const slider = document.getElementById('nav-pill-slider');
+    this.positionPillSlider(activeLink, slider);
+  },
+
   initRouter(onRoute) {
     const resolveRoute = () => {
       const hash = (window.location.hash || '').replace('#', '').toLowerCase();
@@ -63,12 +78,18 @@ window.TransifyUI = {
         else link.removeAttribute('aria-current');
       });
 
+      requestAnimationFrame(() => this.syncNavSlider());
+
       if (typeof onRoute === 'function') onRoute(route);
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
 
     window.addEventListener('hashchange', navigate);
     window.addEventListener('popstate', navigate);
+    window.addEventListener('resize', () => this.syncNavSlider());
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => this.syncNavSlider());
+    }
     navigate();
   },
 

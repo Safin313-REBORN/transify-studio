@@ -34,6 +34,14 @@ window.TransifyBraille = {
       genInput.value = 'Hello Transify';
       this.onGeneratorInput('Hello Transify');
     }
+    requestAnimationFrame(() => this.syncTabSlider());
+    window.addEventListener('resize', () => this.syncTabSlider());
+  },
+
+  syncTabSlider() {
+    const active = document.querySelector('.braille-mode-tab.active');
+    const slider = document.getElementById('braille-tab-slider');
+    window.TransifyUI?.positionPillSlider?.(active, slider);
   },
 
   bindEvents() {
@@ -200,6 +208,7 @@ window.TransifyBraille = {
     ['scan', 'generator', 'reference'].forEach(m => {
       document.getElementById(`braille-pane-${m}`)?.classList.toggle('active', m === mode);
     });
+    requestAnimationFrame(() => this.syncTabSlider());
     const modeLabels = {
       scan: 'Optical Scanner',
       generator: 'Text to Braille',

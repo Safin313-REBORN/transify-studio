@@ -9,6 +9,12 @@ document.addEventListener('DOMContentLoaded', () => {
   window.TransifyBraille.init();
 
   window.TransifyUI.initRouter((route) => {
+    // Sync sliding pill indicators when a hidden view becomes visible
+    requestAnimationFrame(() => {
+      window.TransifyUI.syncNavSlider?.();
+      if (route === 'sign') window.TransifySign.syncTabSlider?.();
+      if (route === 'braille') window.TransifyBraille.syncTabSlider?.();
+    });
     // Stop active Sign webcam cleanly if user navigates away
     if (route !== 'sign' && window.TransifySign.isStreaming) {
       window.TransifySign.stopCamera();
