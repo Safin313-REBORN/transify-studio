@@ -27,6 +27,7 @@ import numpy as np
 from PIL import Image
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from pydantic import BaseModel, Field
@@ -100,9 +101,12 @@ else:
         allow_headers=["Content-Type", "Accept", "Origin"],
     )
 
+app.add_middleware(GZipMiddleware, minimum_size=500)
+
 # Per-route sliding-window rate limits (requests per 60 seconds per client IP)
 _RATE_BUCKETS: Dict[str, List[float]] = {}
 _RATE_WINDOW = 60.0
+_MAX_RATE_BUCKETS = 2000
 _ROUTE_LIMITS: Dict[str, int] = {
     "/api/braille/translate": 30,
     "/api/braille/iqa": 60,
@@ -113,9 +117,12 @@ _DEFAULT_API_LIMIT = 180
 
 
 def _client_ip(request: Request) -> str:
+    cf_ip = request.headers.get("cf-connecting-ip", "").strip()
+    if cf_ip:
+        return cf_ip
     forwarded = request.headers.get("x-forwarded-for", "")
     if forwarded:
-        return forwarded.split(",")[0].strip()
+        return forwarded.split(",")[-1].strip()
     return request.client.host if request.client else "unknown"
 
 
@@ -127,6 +134,13 @@ async def security_and_rate_limit_middleware(request: Request, call_next):
 
     if path.startswith("/api/") and path not in ("/api/health", "/api/models/status") and ip != "testclient":
         now = time.time()
+        if len(_RATE_BUCKETS) > _MAX_RATE_BUCKETS:
+            stale_keys = [
+                k for k, vals in _RATE_BUCKETS.items()
+                if not vals or (now - vals[-1]) >= _RATE_WINDOW
+            ]
+            for k in stale_keys:
+                _RATE_BUCKETS.pop(k, None)
         limit = _ROUTE_LIMITS.get(path, _DEFAULT_API_LIMIT)
         bucket_key = f"{ip}:{path if path in _ROUTE_LIMITS else 'default'}"
         recent = [ts for ts in _RATE_BUCKETS.get(bucket_key, []) if now - ts < _RATE_WINDOW]
@@ -167,6 +181,7 @@ async def security_and_rate_limit_middleware(request: Request, call_next):
         "frame-ancestors 'none'; "
         "base-uri 'self'; "
         "form-action 'self'; "
+        "object-src 'none'; "
         f"{upgrade_directive}"
     ).strip()
 
@@ -242,7 +257,7 @@ class ProcessFrameRequest(BaseModel):
 
 
 class FingerspellRequest(BaseModel):
-    landmarks: Optional[List[List[float]]] = None
+    landmarks: Optional[List[List[float]]] = Field(None, max_length=42)
     direct_letter: Optional[str] = Field(None, max_length=16)
 
 
@@ -407,6 +422,8 @@ def process_fingerspelling(req: FingerspellRequest):
 
     if req.landmarks:
         arr = np.array(req.landmarks, dtype=np.float32)
+        if arr.ndim != 2 or arr.shape != (21, 3):
+            raise HTTPException(status_code=400, detail="Landmarks must be a 21x3 coordinate array.")
         rec = fingerspelling_recognizer.classify_hand(arr)
         if rec["status"] == "CONFIRMED" and rec["letter"] != "UNKNOWN":
             state = fingerspelling_assembler.add_frame_prediction(rec["letter"])
@@ -458,8 +475,8 @@ def reset_sentence_tokens():
 @app.post("/api/braille/iqa", tags=["Braille"])
 async def check_image_quality(file: UploadFile = File(...)):
     contents = await file.read(MAX_UPLOAD_BYTES + 1)
-    validate_braille_upload(contents, file.filename, file.content_type)
-    iqa_res = braille_adapter.assess_quality(contents)
+    img = validate_braille_upload(contents, file.filename, file.content_type)
+    iqa_res = braille_adapter.assess_quality(contents, predecoded_img=img)
     iqa_res["is_usable"] = iqa_res["accepted"]
     return iqa_res
 
@@ -472,7 +489,7 @@ async def translate_braille_file(
     speak_tts: bool = Form(False),
 ):
     contents = await file.read(MAX_UPLOAD_BYTES + 1)
-    validate_braille_upload(contents, file.filename, file.content_type)
+    img = validate_braille_upload(contents, file.filename, file.content_type)
 
     if standard not in ("ueb1", "ueb2", "bharati"):
         standard = "ueb1"
@@ -483,6 +500,7 @@ async def translate_braille_file(
         filename=safe_name,
         standard=standard,
         invert_contrast=bool(invert_contrast),
+        predecoded_img=img,
     )
 
     if not res["success"]:

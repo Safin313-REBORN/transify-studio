@@ -8,9 +8,11 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='0' y='0' width='28' height='28' rx='6' fill='%230A6C50'/%3E%3Ccircle cx='10' cy='8' r='2' fill='%23FFFFFF'/%3E%3Ccircle cx='18' cy='8' r='2' fill='%23E5B95C'/%3E%3Ccircle cx='10' cy='14' r='2' fill='%23FFFFFF'/%3E%3Ccircle cx='18' cy='14' r='2' fill='%23FFFFFF' opacity='0.35'/%3E%3Ccircle cx='10' cy='20' r='2' fill='%23E5B95C'/%3E%3Ccircle cx='18' cy='20' r='2' fill='%23FFFFFF'/%3E%3C/svg%3E">
 
   <!-- Editorial + Technical Typography: Instrument Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://transify-studio-api.onrender.com" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link id="gfonts-link" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
 
   <link rel="stylesheet" href="./css/tokens.css">
   <link rel="stylesheet" href="./css/base.css">
@@ -770,14 +772,14 @@
 
   <div id="toast-stack" class="toast-stack" aria-live="polite" aria-relevant="additions"></div>
 
-  <script src="./js/data.js"></script>
-  <script src="./js/config.js"></script>
-  <script src="./js/api.js"></script>
-  <script src="./js/tts.js"></script>
-  <script src="./js/ui.js"></script>
-  <script src="./js/home.js"></script>
-  <script src="./js/sign.js"></script>
-  <script src="./js/braille.js"></script>
-  <script src="./js/main.js"></script>
+  <script src="./js/data.js" defer></script>
+  <script src="./js/config.js" defer></script>
+  <script src="./js/api.js" defer></script>
+  <script src="./js/tts.js" defer></script>
+  <script src="./js/ui.js" defer></script>
+  <script src="./js/home.js" defer></script>
+  <script src="./js/sign.js" defer></script>
+  <script src="./js/braille.js" defer></script>
+  <script src="./js/main.js" defer></script>
 </body>
 </html>

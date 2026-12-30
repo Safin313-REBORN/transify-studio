@@ -8,6 +8,8 @@ window.TransifyTTS = {
   activeBtn: null,
   currentAudio: null,
   simTimer: null,
+  audioCache: new Map(),
+  MAX_CACHE: 50,
 
   stop() {
     if (this.simTimer) {
@@ -58,8 +60,19 @@ window.TransifyTTS = {
     const hasBnVoice = voices.some(v => v.lang && v.lang.toLowerCase().startsWith('bn'));
 
     if ((targetLang.toLowerCase().startsWith('bn') && !hasBnVoice) || !canSpeakNative) {
-      const serverRes = await window.TransifyAPI.serverTTS(clean, targetLang);
-      const audioSrc = serverRes && (serverRes.audio_data_uri || serverRes.audio_uri || serverRes.audio_url);
+      const cacheKey = `${targetLang}:${clean}`;
+      let audioSrc = this.audioCache.get(cacheKey) || null;
+      if (!audioSrc) {
+        const serverRes = await window.TransifyAPI.serverTTS(clean, targetLang);
+        audioSrc = serverRes && (serverRes.audio_data_uri || serverRes.audio_uri || serverRes.audio_url);
+        if (audioSrc) {
+          if (this.audioCache.size >= this.MAX_CACHE) {
+            const firstKey = this.audioCache.keys().next().value;
+            this.audioCache.delete(firstKey);
+          }
+          this.audioCache.set(cacheKey, audioSrc);
+        }
+      }
       if (audioSrc) {
         try {
           const audio = new Audio(audioSrc);

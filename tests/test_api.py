@@ -248,6 +248,11 @@ def test_security_upload_validation_and_headers():
     # Security headers present
     r_hdr = client.get("/api/health")
     assert r_hdr.headers.get("x-content-type-options") == "nosniff"
+    assert "object-src 'none'" in (r_hdr.headers.get("content-security-policy") or "")
+
+    # Malformed fingerspelling landmarks rejected with 400
+    r_lm = client.post("/api/sign/fingerspell", json={"landmarks": [[0.1, 0.2]] * 5})
+    assert r_lm.status_code == 400
     assert r_hdr.headers.get("x-frame-options") == "DENY"
     assert r_hdr.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
     assert "permissions-policy" in r_hdr.headers

@@ -266,6 +266,7 @@ window.TransifySign = {
       this.isStreaming = true;
       this.isHolding = false;
 
+      document.getElementById('camera-overlay-icon')?.classList.remove('is-error');
       document.getElementById('camera-overlay').style.display = 'none';
       document.getElementById('stop-camera-btn').style.display = 'inline-flex';
       document.getElementById('sign-caret')?.classList.add('live');
@@ -731,23 +732,39 @@ window.TransifySign = {
     if (!chips) return;
 
     if (!this.sentenceTokens.length) {
-      chips.innerHTML = '<span class="sentence-empty">Confirmed signs or spelled words appear here.</span>';
+      chips.textContent = '';
+      const empty = document.createElement('span');
+      empty.className = 'sentence-empty';
+      empty.textContent = 'Confirmed signs and spelled words appear here.';
+      chips.appendChild(empty);
       this.renderSentenceText();
       return;
     }
 
-    chips.innerHTML = this.sentenceTokens.map((tok, i) => `
-      ${i > 0 ? '<span class="token-plus" aria-hidden="true">+</span>' : ''}
-      <span class="token-chip">
-        <span>${tok}</span>
-        <button type="button" class="token-remove" data-rm-idx="${i}" aria-label="Remove ${tok}">×</button>
-      </span>
-    `).join('');
+    chips.textContent = '';
+    this.sentenceTokens.forEach((tok, i) => {
+      if (i > 0) {
+        const plus = document.createElement('span');
+        plus.className = 'token-plus';
+        plus.setAttribute('aria-hidden', 'true');
+        plus.textContent = '+';
+        chips.appendChild(plus);
+      }
+      const chip = document.createElement('span');
+      chip.className = 'token-chip';
 
-    chips.querySelectorAll('[data-rm-idx]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        this.removeToken(parseInt(btn.getAttribute('data-rm-idx'), 10));
-      });
+      const lbl = document.createElement('span');
+      lbl.textContent = tok;
+
+      const rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      rmBtn.className = 'token-remove';
+      rmBtn.setAttribute('aria-label', `Remove ${tok}`);
+      rmBtn.textContent = '×';
+      rmBtn.addEventListener('click', () => this.removeToken(i));
+
+      chip.append(lbl, rmBtn);
+      chips.appendChild(chip);
     });
 
     this.renderSentenceText();

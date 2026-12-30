@@ -18,6 +18,7 @@ window.TransifyBraille = {
   cameraStream: null,
   cameraFacing: 'environment',
   syncedCellIndex: -1,
+  sampleFileCache: {},
 
   init() {
     this.dotsToChar = window.TransifyData.buildDotsLookup();
@@ -241,13 +242,24 @@ window.TransifyBraille = {
     const sample = window.TransifyData.brailleSamples.find(s => s.id === sampleId);
     if (!sample) return;
 
+    if (this.sampleFileCache[sampleId]) {
+      this.selectedSampleId = sample.id;
+      this.handleFileSelected(this.sampleFileCache[sampleId], sample.id);
+      return;
+    }
+
     try {
-      const online = await window.TransifyAPI.probeBackend();
-      const url = online ? window.TransifyAPI.resolveUrl(sample.apiUrl) : sample.localUrl;
-      const res = await fetch(url);
+      let res = await fetch(sample.localUrl);
+      if (!res.ok) {
+        const online = await window.TransifyAPI.probeBackend();
+        if (online) {
+          res = await fetch(window.TransifyAPI.resolveUrl(sample.apiUrl));
+        }
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const blob = await res.blob();
       const file = new File([blob], sample.filename, { type: blob.type || 'image/png' });
+      this.sampleFileCache[sampleId] = file;
       this.selectedSampleId = sample.id;
       this.handleFileSelected(file, sample.id);
     } catch (err) {
@@ -280,8 +292,40 @@ window.TransifyBraille = {
     document.getElementById('dropzone-file-size').textContent = `${(file.size / 1024).toFixed(1)} KB`;
     document.getElementById('translate-braille-btn').disabled = false;
 
+    this.resetTranslationReport('Image loaded — click Translate Image to decode.', 'READY');
     this.hideIQA();
     window.TransifyUI.toast(`Loaded ${file.name}. Run IQA or Translate Image.`, 'info');
+  },
+
+  resetTranslationReport(message = 'Load a calibration plate or upload an image above to generate a translation report.', badgeText = 'STANDBY') {
+    this.translatedText = '';
+    this.translatedUnicode = '';
+    const outBox = document.getElementById('braille-text-output');
+    if (outBox) {
+      outBox.textContent = message;
+      outBox.classList.add('is-placeholder');
+    }
+    document.getElementById('braille-raw-unicode-box')?.classList.remove('is-visible');
+    document.getElementById('braille-coverage-wrap')?.classList.remove('is-visible');
+    const strip = document.getElementById('braille-telemetry-strip');
+    if (strip) {
+      strip.textContent = '';
+      const b = document.createElement('span');
+      b.className = 'badge mono';
+      b.id = 'braille-ready-badge';
+      b.textContent = badgeText;
+      strip.appendChild(b);
+    }
+    [
+      'braille-speak-btn',
+      'braille-copy-text-btn',
+      'braille-copy-unicode-btn',
+      'braille-download-txt-btn',
+      'braille-download-brf-btn'
+    ].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.disabled = true;
+    });
   },
 
   clearSelectedFile() {
@@ -297,6 +341,7 @@ window.TransifyBraille = {
     document.getElementById('dropzone-title').textContent = 'Drop a Braille photograph or browse';
     document.getElementById('translate-braille-btn').disabled = true;
     document.querySelectorAll('.sample-chip').forEach(c => c.classList.remove('is-selected'));
+    this.resetTranslationReport();
     this.hideIQA();
   },
 
@@ -378,13 +423,35 @@ window.TransifyBraille = {
       window.TransifyUI.toast('Load a sample or upload a Braille photo first.', 'warning');
       return;
     }
-    const res = await window.TransifyAPI.checkBrailleIQA(this.currentFile);
-    this.renderIQA(res);
+    const btn = document.getElementById('check-iqa-btn');
+    const prevLabel = btn ? btn.textContent : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Checking…';
+    }
+    try {
+      const res = await window.TransifyAPI.checkBrailleIQA(this.currentFile);
+      this.renderIQA(res);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = prevLabel || 'Check Quality (IQA)';
+      }
+    }
   },
 
   hideIQA() {
     const banner = document.getElementById('braille-iqa-banner');
     banner?.classList.remove('is-visible', 'is-pass', 'is-fail');
+    const badge = document.getElementById('iqa-status-badge');
+    if (badge) {
+      badge.className = 'badge mono';
+      badge.textContent = '—';
+    }
+    const metricsRow = document.getElementById('iqa-metrics-row');
+    if (metricsRow) metricsRow.textContent = '';
+    const note = document.getElementById('iqa-banner-note');
+    if (note) note.textContent = '';
   },
 
   renderIQA(data) {
@@ -407,11 +474,17 @@ window.TransifyBraille = {
       badge.textContent = pass ? 'PASSED' : 'FAILED';
     }
     if (metricsRow) {
-      const pills = [];
-      if (sharp !== undefined) pills.push(`<span class="iqa-metric-pill tabular">Sharpness: ${Number(sharp).toFixed(1)}</span>`);
-      if (bright !== undefined) pills.push(`<span class="iqa-metric-pill tabular">Brightness: ${Number(bright).toFixed(1)}</span>`);
-      if (m.resolution) pills.push(`<span class="iqa-metric-pill tabular">Resolution: ${m.resolution}</span>`);
-      metricsRow.innerHTML = pills.join('');
+      metricsRow.textContent = '';
+      const items = [];
+      if (sharp !== undefined) items.push(`Sharpness: ${Number(sharp).toFixed(1)}`);
+      if (bright !== undefined) items.push(`Brightness: ${Number(bright).toFixed(1)}`);
+      if (m.resolution) items.push(`Resolution: ${String(m.resolution)}`);
+      items.forEach(txt => {
+        const pill = document.createElement('span');
+        pill.className = 'iqa-metric-pill tabular';
+        pill.textContent = txt;
+        metricsRow.appendChild(pill);
+      });
     }
     if (note) {
       note.textContent = pass
@@ -635,12 +708,27 @@ window.TransifyBraille = {
         card.setAttribute('aria-label', cell.isSpace ? 'Space cell' : `Inspect ${cell.char}, dots ${cell.dots.join(', ')}`);
 
         if (cell.isSpace) {
-          card.innerHTML = `<span style="font-size:14px; color: var(--ink-muted);">␣</span><span class="cell-char-badge">&nbsp;</span>`;
+          const sp = document.createElement('span');
+          sp.style.fontSize = '14px';
+          sp.style.color = 'var(--ink-muted)';
+          sp.textContent = '␣';
+          const badge = document.createElement('span');
+          badge.className = 'cell-char-badge';
+          badge.textContent = '\u00A0';
+          card.append(sp, badge);
         } else {
-          const dotsHtml = [1, 4, 2, 5, 3, 6].map(d =>
-            `<span class="mini-cell-dot ${cell.dots.includes(d) ? 'on' : ''}"></span>`
-          ).join('');
-          card.innerHTML = `<div class="mini-cell-dots" aria-hidden="true">${dotsHtml}</div><span class="cell-char-badge bn">${cell.char}</span>`;
+          const dotsWrap = document.createElement('div');
+          dotsWrap.className = 'mini-cell-dots';
+          dotsWrap.setAttribute('aria-hidden', 'true');
+          [1, 4, 2, 5, 3, 6].forEach(d => {
+            const dot = document.createElement('span');
+            dot.className = `mini-cell-dot${cell.dots.includes(d) ? ' on' : ''}`;
+            dotsWrap.appendChild(dot);
+          });
+          const badge = document.createElement('span');
+          badge.className = 'cell-char-badge bn';
+          badge.textContent = cell.char;
+          card.append(dotsWrap, badge);
           card.addEventListener('click', () => {
             strip.querySelectorAll('.embossed-cell-card').forEach(el => el.classList.remove('is-synced'));
             card.classList.add('is-synced');
@@ -698,12 +786,25 @@ window.TransifyBraille = {
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'ref-card';
-      card.innerHTML = `
-        <span class="ref-card-char ${item.isBn ? 'bn' : ''}">${item.char}</span>
-        <span class="ref-card-unicode" aria-hidden="true">${item.unicode}</span>
-        <span class="ref-card-dots tabular">${item.dotLbl}</span>
-        <span class="ref-card-sub ${cat === 'letters' ? 'bn' : ''}">${item.sub}</span>
-      `;
+
+      const chEl = document.createElement('span');
+      chEl.className = `ref-card-char${item.isBn ? ' bn' : ''}`;
+      chEl.textContent = item.char;
+
+      const uniEl = document.createElement('span');
+      uniEl.className = 'ref-card-unicode';
+      uniEl.setAttribute('aria-hidden', 'true');
+      uniEl.textContent = item.unicode;
+
+      const dotsEl = document.createElement('span');
+      dotsEl.className = 'ref-card-dots tabular';
+      dotsEl.textContent = item.dotLbl;
+
+      const subEl = document.createElement('span');
+      subEl.className = `ref-card-sub${cat === 'letters' ? ' bn' : ''}`;
+      subEl.textContent = item.sub;
+
+      card.append(chEl, uniEl, dotsEl, subEl);
       card.addEventListener('click', () => {
         this.loadIntoExplorer(item.dots, item.char, item.bn || item.sub);
         window.TransifyTTS.speak(item.char, null, item.isBn ? 'bn-BD' : 'en-US');

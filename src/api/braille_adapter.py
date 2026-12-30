@@ -5,6 +5,7 @@ cell localization, 6-dot classification, and deterministic UEB Grade 1 decoding.
 """
 
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Dict, Any, Optional
@@ -30,12 +31,15 @@ class BrailleRecognitionAdapter:
         self.pipeline = BrailleTranslatorPipeline()
         self.mcp_resolver = MCPChatbotResolver()
 
-    def assess_quality(self, image_bytes: bytes) -> Dict[str, Any]:
+    def assess_quality(self, image_bytes: bytes, predecoded_img: Optional[np.ndarray] = None) -> Dict[str, Any]:
         """
         Runs pre-flight Image Quality Assessment on raw bytes.
         """
-        nparr = np.frombuffer(image_bytes, np.uint8)
-        img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        if predecoded_img is not None:
+            img = predecoded_img
+        else:
+            nparr = np.frombuffer(image_bytes, np.uint8)
+            img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
         if img is None or img.size == 0:
             return {
                 "accepted": False,
@@ -66,15 +70,19 @@ class BrailleRecognitionAdapter:
         image_bytes: bytes,
         filename: str = "upload.png",
         standard: str = "ueb1",
-        invert_contrast: bool = False
+        invert_contrast: bool = False,
+        predecoded_img: Optional[np.ndarray] = None
     ) -> Dict[str, Any]:
         """
         Translates raw image bytes into text with full diagnostics.
         Supports optional contrast inversion (for dark dots on light background).
         """
-        # Decode byte buffer into OpenCV image
-        nparr = np.frombuffer(image_bytes, np.uint8)
-        img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        if predecoded_img is not None:
+            img = predecoded_img.copy() if invert_contrast else predecoded_img
+        else:
+            # Decode byte buffer into OpenCV image
+            nparr = np.frombuffer(image_bytes, np.uint8)
+            img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
 
         if img is None or img.size == 0:
             return {
@@ -91,17 +99,23 @@ class BrailleRecognitionAdapter:
             img = cv2.bitwise_not(img)
 
         # Check if known ground-truth boxes exist (for benchmark testing)
-        base_name = os.path.splitext(filename)[0]
-        json_path = ANNOTATIONS_DIR / f"{base_name}.json"
+        base_name = os.path.splitext(os.path.basename(filename))[0]
         known_boxes = None
-        if json_path.exists():
-            import json
+        if re.match(r"^[A-Za-z0-9_-]+$", base_name):
+            ann_root = ANNOTATIONS_DIR.resolve()
+            json_path = (ann_root / f"{base_name}.json").resolve()
             try:
-                with open(json_path, 'r', encoding='utf-8') as f:
-                    annot = json.load(f)
-                known_boxes = [c for line in annot.get("lines", []) for c in line.get("cells", [])]
-            except Exception:
-                known_boxes = None
+                is_safe = json_path.is_relative_to(ann_root) and json_path.is_file()
+            except (ValueError, RuntimeError):
+                is_safe = False
+            if is_safe:
+                import json
+                try:
+                    with open(json_path, 'r', encoding='utf-8') as f:
+                        annot = json.load(f)
+                    known_boxes = [c for line in annot.get("lines", []) for c in line.get("cells", [])]
+                except Exception:
+                    known_boxes = None
 
         result = self.pipeline.translate_image(img, known_boxes=known_boxes)
 

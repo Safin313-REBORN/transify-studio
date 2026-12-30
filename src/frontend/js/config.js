@@ -11,4 +11,15 @@
   window.TRANSIFY_CONFIG = {
     API_BASE_URL: isLocal ? '' : PROD_API_BASE_URL
   };
+
+  // CSP-safe activation of non-render-blocking Google Fonts stylesheet
+  const gfonts = document.getElementById('gfonts-link');
+  if (gfonts) {
+    const activate = () => { gfonts.media = 'all'; };
+    if (gfonts.sheet) activate();
+    else {
+      gfonts.addEventListener('load', activate, { once: true });
+      setTimeout(activate, 1500);
+    }
+  }
 })();
