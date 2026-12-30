@@ -1,0 +1,759 @@
+/* ==========================================================================
+   View 1: Hand Gesture / Sign Language Translator Controller
+   Handles webcam lifecycle, 21-point hand skeleton canvas, ROI toggle,
+   fullscreen HUD, 3-segment debounce, confidence ring, one-shot lock,
+   ASL/BdSL lexicon, A–Z fingerspelling, and persistent sentence dock.
+   ========================================================================== */
+
+window.TransifySign = {
+  isStreaming: false,
+  isHolding: false,
+  isProcessing: false,
+  isFullscreen: false,
+  roiMode: 'center', // 'center' | 'full'
+  lexicon: 'asl',    // 'asl' | 'bdsl'
+  stream: null,
+  captureTimer: null,
+  renderTimer: null,
+  smoothTimer: null,
+  offscreenCanvas: null,
+  offscreenCtx: null,
+  videoEl: null,
+  canvasEl: null,
+  ctx: null,
+
+  lastLandmarks: null,
+  lastFingerStates: null,
+  lastStatus: 'IDLE',
+  lastConfirmedWord: '',
+  lastConfirmedConf: 0,
+  activeGestureLabel: '',
+  wordAnimTimer: null,
+  spelledWord: '',
+  sentenceTokens: [],
+  smoothedSentence: '',
+
+  RING_CIRC: 201.06,
+
+  init() {
+    this.videoEl = document.getElementById('sign-video');
+    this.canvasEl = document.getElementById('sign-canvas');
+    if (this.canvasEl) this.ctx = this.canvasEl.getContext('2d');
+
+    try {
+      const savedLang = localStorage.getItem('transify_sign_lexicon');
+      if (savedLang === 'asl' || savedLang === 'bdsl') this.lexicon = savedLang;
+    } catch (_) {}
+
+    this.buildAlphabetGrid();
+    this.buildQuickGestureChips();
+    this.bindEvents();
+    this.applyLexiconUI();
+    this.renderSentence();
+  },
+
+  buildAlphabetGrid() {
+    const grid = document.getElementById('alphabet-grid');
+    if (!grid) return;
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    grid.innerHTML = letters.map(l => `
+      <button type="button" class="letter-btn" data-letter="${l}" aria-label="Letter ${l}">${l}</button>
+    `).join('');
+
+    grid.querySelectorAll('.letter-btn').forEach(btn => {
+      btn.addEventListener('click', () => this.onLetterClick(btn.getAttribute('data-letter')));
+    });
+  },
+
+  buildQuickGestureChips() {
+    const wrap = document.getElementById('sign-quick-chips');
+    if (!wrap) return;
+    const isBn = this.lexicon === 'bdsl';
+    wrap.innerHTML = window.TransifyData.quickGestures.map(g => {
+      const lbl = isBn && g.bn ? g.bn : g.display;
+      const activeCls = this.activeGestureLabel === g.label ? ' is-active' : '';
+      return `<button type="button" class="sign-sim-chip${isBn ? ' bn' : ''}${activeCls}" data-gesture="${g.label}" aria-pressed="${this.activeGestureLabel === g.label ? 'true' : 'false'}" title="${g.gloss}">${lbl}</button>`;
+    }).join('');
+
+    wrap.querySelectorAll('.sign-sim-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const label = btn.getAttribute('data-gesture');
+        const g = window.TransifyData.quickGestures.find(item => item.label === label);
+        if (g) this.simulateGesture(g);
+      });
+    });
+  },
+
+  bindEvents() {
+    // Camera start/stop
+    document.getElementById('start-camera-btn')?.addEventListener('click', () => this.startCamera());
+    document.getElementById('stop-camera-btn')?.addEventListener('click', () => this.stopCamera());
+    document.getElementById('btn-next-move')?.addEventListener('click', () => this.resumeNextMove());
+
+    // Lexicon toggle
+    document.getElementById('lang-asl-btn')?.addEventListener('click', () => this.setLexicon('asl'));
+    document.getElementById('lang-bdsl-btn')?.addEventListener('click', () => this.setLexicon('bdsl'));
+
+    // ROI toggle
+    document.getElementById('roi-toggle-btn')?.addEventListener('click', () => this.toggleRoi());
+
+    // Fullscreen toggle
+    document.getElementById('fullscreen-btn')?.addEventListener('click', () => this.toggleFullscreen());
+    document.addEventListener('fullscreenchange', () => this.syncFullscreenState());
+    document.addEventListener('webkitfullscreenchange', () => this.syncFullscreenState());
+
+    // Mode tabs (Sign | Letters)
+    document.getElementById('tab-sign-words')?.addEventListener('click', () => this.switchTab('words'));
+    document.getElementById('tab-sign-letters')?.addEventListener('click', () => this.switchTab('letters'));
+
+    // Word actions
+    document.getElementById('speak-word-btn')?.addEventListener('click', (e) => {
+      if (this.lastConfirmedWord) {
+        window.TransifyTTS.speak(this.lastConfirmedWord, e.currentTarget);
+      }
+    });
+    document.getElementById('add-to-sentence-btn')?.addEventListener('click', () => {
+      if (this.lastConfirmedWord) {
+        this.addToken(this.lastConfirmedWord);
+        window.TransifyUI.toast(`Added "${this.lastConfirmedWord}" to sentence.`, 'success');
+      }
+    });
+
+    // Letters (A–Z) controls
+    document.getElementById('spell-space-btn')?.addEventListener('click', () => this.commitSpelledWord());
+    document.getElementById('spell-add-word-btn')?.addEventListener('click', () => this.commitSpelledWord());
+    document.getElementById('spell-back-btn')?.addEventListener('click', () => this.backspaceLetter());
+    document.getElementById('spell-clear-btn')?.addEventListener('click', () => this.clearSpelledWord());
+
+    // Sentence Dock actions
+    document.getElementById('speak-sentence-btn')?.addEventListener('click', (e) => {
+      const toSpeak = this.smoothedSentence || window.TransifyAPI.localSmoothSentence(this.sentenceTokens);
+      if (toSpeak) {
+        window.TransifyTTS.speak(toSpeak, e.currentTarget);
+      } else {
+        window.TransifyUI.toast('Build a sentence first to speak it aloud.', 'warning');
+      }
+    });
+    document.getElementById('copy-sentence-btn')?.addEventListener('click', () => {
+      const toCopy = this.smoothedSentence || window.TransifyAPI.localSmoothSentence(this.sentenceTokens);
+      window.TransifyUI.copyText(toCopy, 'Sentence copied to clipboard.');
+    });
+    document.getElementById('clear-sentence-btn')?.addEventListener('click', () => this.clearSentence());
+
+    // Escape exits CSS fullscreen fallback
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.isFullscreen && !document.fullscreenElement) {
+        this.setFullscreen(false);
+      }
+    });
+  },
+
+  switchTab(tab) {
+    const isWords = tab === 'words';
+    const wTab = document.getElementById('tab-sign-words');
+    const lTab = document.getElementById('tab-sign-letters');
+    const wPane = document.getElementById('pane-sign-words');
+    const lPane = document.getElementById('pane-sign-letters');
+
+    wTab?.classList.toggle('active', isWords);
+    wTab?.setAttribute('aria-selected', String(isWords));
+    lTab?.classList.toggle('active', !isWords);
+    lTab?.setAttribute('aria-selected', String(!isWords));
+
+    wPane?.classList.toggle('active', isWords);
+    lPane?.classList.toggle('active', !isWords);
+
+    window.TransifyUI.announce(isWords ? 'Switched to Sign word mode' : 'Switched to Letters A to Z mode');
+  },
+
+  setLexicon(lang) {
+    if (lang !== 'asl' && lang !== 'bdsl') return;
+    this.lexicon = lang;
+    try { localStorage.setItem('transify_sign_lexicon', lang); } catch (_) {}
+    this.applyLexiconUI();
+    window.TransifyAPI.resetSign();
+    window.TransifyUI.toast(`Sign lexicon set to ${lang.toUpperCase()}`, 'info');
+  },
+
+  applyLexiconUI() {
+    const aslBtn = document.getElementById('lang-asl-btn');
+    const bdslBtn = document.getElementById('lang-bdsl-btn');
+    aslBtn?.classList.toggle('active', this.lexicon === 'asl');
+    aslBtn?.setAttribute('aria-pressed', String(this.lexicon === 'asl'));
+    bdslBtn?.classList.toggle('active', this.lexicon === 'bdsl');
+    bdslBtn?.setAttribute('aria-pressed', String(this.lexicon === 'bdsl'));
+
+    const badge = document.getElementById('spell-lang-badge');
+    if (badge) badge.textContent = this.lexicon === 'bdsl' ? 'BdSL Alphabet' : 'ASL Alphabet';
+
+    const meta = document.getElementById('pred-meta-line');
+    if (meta && !this.lastConfirmedWord) {
+      meta.textContent = `Lexicon: ${this.lexicon.toUpperCase()} · Waiting for input`;
+    }
+    this.buildQuickGestureChips();
+  },
+
+  toggleRoi() {
+    this.roiMode = this.roiMode === 'center' ? 'full' : 'center';
+    const box = document.getElementById('sign-roi-box');
+    const btn = document.getElementById('roi-toggle-btn');
+    const lbl = document.getElementById('roi-toggle-label');
+    const isFull = this.roiMode === 'full';
+    box?.classList.toggle('fullscreen-mode', isFull);
+    btn?.classList.toggle('is-active', isFull);
+    btn?.setAttribute('aria-pressed', String(isFull));
+    if (lbl) lbl.textContent = isFull ? 'Full Focus' : 'Center Focus';
+    window.TransifyUI.toast(`ROI focus: ${isFull ? 'Full frame' : 'Center guide'}`, 'info');
+  },
+
+  async toggleFullscreen() {
+    const stage = document.getElementById('sign-stage');
+    if (!stage) return;
+    if (!this.isFullscreen) {
+      this.setFullscreen(true);
+      try {
+        if (stage.requestFullscreen) await stage.requestFullscreen();
+        else if (stage.webkitRequestFullscreen) stage.webkitRequestFullscreen();
+      } catch (_) {
+        // CSS fullscreen fallback remains active
+      }
+    } else {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
+        else this.setFullscreen(false);
+      } catch (_) {
+        this.setFullscreen(false);
+      }
+    }
+  },
+
+  setFullscreen(on) {
+    this.isFullscreen = on;
+    document.getElementById('sign-stage')?.classList.toggle('stage-fullscreen', on);
+    const btn = document.getElementById('fullscreen-btn');
+    const lbl = document.getElementById('fullscreen-btn-label');
+    btn?.setAttribute('aria-pressed', String(on));
+    btn?.classList.toggle('is-active', on);
+    if (lbl) lbl.textContent = on ? 'Exit Fullscreen' : 'Fullscreen';
+  },
+
+  syncFullscreenState() {
+    const nativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    if (!nativeFs && this.isFullscreen) this.setFullscreen(false);
+  },
+
+  /* ---------- Camera Lifecycle ---------- */
+  async startCamera() {
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+        audio: false
+      });
+      if (this.videoEl) {
+        this.videoEl.srcObject = this.stream;
+        await this.videoEl.play();
+      }
+      this.isStreaming = true;
+      this.isHolding = false;
+
+      document.getElementById('camera-overlay').style.display = 'none';
+      document.getElementById('stop-camera-btn').style.display = 'inline-flex';
+      document.getElementById('sign-caret')?.classList.add('live');
+
+      this.setStatus('ready', 'Show your hand in the box');
+      this.setStatusLine('Camera active — hold hand steadily inside the guide box.');
+      window.TransifyUI.toast(`Camera started (${this.lexicon.toUpperCase()} tracking).`, 'success');
+
+      this.startLoops();
+    } catch (_) {
+      this.showCameraBlocked();
+    }
+  },
+
+  showCameraBlocked() {
+    const overlay = document.getElementById('camera-overlay');
+    if (overlay) overlay.style.display = 'flex';
+    document.getElementById('camera-overlay-icon')?.classList.add('is-error');
+    document.getElementById('camera-overlay-title').textContent = 'Camera access is blocked';
+    document.getElementById('camera-overlay-body').textContent = 'Allow camera permission in your browser site settings, then click Try again.';
+    document.getElementById('start-camera-btn').textContent = 'Try again';
+    this.setStatus('error', 'Camera blocked');
+    this.setStatusLine('Camera permission denied — use Quick Gesture Preview or Letters tab.');
+    window.TransifyUI.toast('Camera access blocked or unavailable.', 'danger');
+  },
+
+  stopCamera() {
+    if (this.stream) {
+      this.stream.getTracks().forEach(t => t.stop());
+      this.stream = null;
+    }
+    if (this.videoEl) this.videoEl.srcObject = null;
+    this.isStreaming = false;
+    this.isHolding = false;
+    this.isProcessing = false;
+    this.lastLandmarks = null;
+    this.lastFingerStates = null;
+
+    if (this.captureTimer) clearInterval(this.captureTimer);
+    if (this.renderTimer) clearInterval(this.renderTimer);
+    this.captureTimer = null;
+    this.renderTimer = null;
+
+    if (this.ctx && this.canvasEl) {
+      this.ctx.clearRect(0, 0, this.canvasEl.width, this.canvasEl.height);
+    }
+
+    document.getElementById('stop-camera-btn').style.display = 'none';
+    document.getElementById('sign-next-move-overlay').style.display = 'none';
+    document.getElementById('sign-caret')?.classList.remove('live');
+    const overlay = document.getElementById('camera-overlay');
+    if (overlay) overlay.style.display = 'flex';
+    document.getElementById('camera-overlay-icon')?.classList.remove('is-error');
+    document.getElementById('camera-overlay-title').textContent = 'Start the camera to translate signs';
+    document.getElementById('camera-overlay-body').textContent = 'Camera frames are processed to recognize your signs. Video is never stored.';
+    document.getElementById('start-camera-btn').textContent = 'Start camera';
+
+    this.setStatus('off', 'Camera is off');
+    this.setStatusLine('Camera is off — start camera or preview a gesture below.');
+    this.setRoiState('idle');
+    this.setSegments(0, false);
+  },
+
+  startLoops() {
+    if (this.renderTimer) clearInterval(this.renderTimer);
+    this.renderTimer = setInterval(() => {
+      if (this.isStreaming) this.drawSkeleton();
+    }, 40);
+
+    if (this.captureTimer) clearInterval(this.captureTimer);
+    this.captureTimer = setInterval(async () => {
+      if (!this.isStreaming || this.isHolding || this.isProcessing) return;
+      if (!this.videoEl || this.videoEl.readyState < 2 || !this.videoEl.videoWidth) return;
+
+      this.isProcessing = true;
+      try {
+        if (!this.offscreenCanvas) {
+          this.offscreenCanvas = document.createElement('canvas');
+          this.offscreenCanvas.width = 640;
+          this.offscreenCanvas.height = 480;
+          this.offscreenCtx = this.offscreenCanvas.getContext('2d');
+        }
+        this.offscreenCtx.drawImage(this.videoEl, 0, 0, 640, 480);
+        const image_b64 = this.offscreenCanvas.toDataURL('image/jpeg', 0.72);
+        const roi = this.roiMode === 'full' ? [0, 0, 1, 1] : [0.1, 0.1, 0.9, 0.9];
+
+        const data = await window.TransifyAPI.processSignFrame({
+          image_b64,
+          mode: this.isLettersTab() ? 'fingerspell' : 'expressions',
+          language_mode: this.lexicon,
+          roi
+        });
+
+        this.handleFrameResult(data);
+      } finally {
+        this.isProcessing = false;
+      }
+    }, 100);
+  },
+
+  isLettersTab() {
+    return document.getElementById('tab-sign-letters')?.classList.contains('active');
+  },
+
+  handleFrameResult(data) {
+    if (!data || !data.success) return;
+    if (data.hand_detected && Array.isArray(data.landmarks)) {
+      this.lastLandmarks = data.landmarks;
+      this.lastFingerStates = Array.isArray(data.finger_states) ? data.finger_states : null;
+    } else {
+      this.lastLandmarks = null;
+      this.lastFingerStates = null;
+    }
+
+    if (data.status === 'CONFIRMED' && data.label) {
+      const display = (data.display_text || data.label).replace(/_/g, ' ');
+      const conf = Number(data.confidence || 0.98);
+      this.applyConfirmedWord(display, conf, data.gloss || data.label);
+      this.holdResult(display);
+      if (this.isLettersTab()) {
+        this.onLetterClick(data.label.charAt(0).toUpperCase());
+      } else {
+        this.addToken(display);
+      }
+    } else if (data.status === 'ANALYZING') {
+      const votes = data.votes || 2;
+      this.lastStatus = 'ANALYZING';
+      this.setStatus('analyzing', 'Analyzing sign… hold steady');
+      this.setRoiState('analyzing');
+      this.setSegments(Math.min(2, votes), false);
+      this.setStatusLine(`Analyzing gesture… matching frame ${votes} of ${data.required_votes || 3}`);
+    } else if (data.hand_detected) {
+      this.lastStatus = 'READY';
+      this.setStatus('ready', 'Hand detected · Ready');
+      this.setRoiState('idle');
+      this.setSegments(1, false);
+      this.setStatusLine('Hand detected inside target box — form a gesture.');
+    } else {
+      this.lastStatus = 'IDLE';
+      this.setStatus('ready', data.offline ? 'Preview mode (no backend)' : 'Show your hand in the box');
+      this.setRoiState('idle');
+      this.setSegments(0, false);
+    }
+  },
+
+  /* Simulated gesture confirmation for camera-free UI verification */
+  simulateGesture(gesture) {
+    this.activeGestureLabel = gesture.label;
+    document.querySelectorAll('.sign-sim-chip').forEach(btn => {
+      const active = btn.getAttribute('data-gesture') === gesture.label;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    const outWord = (this.lexicon === 'bdsl' && gesture.bn) ? gesture.bn : gesture.display;
+    this.setStatus('analyzing', 'Analyzing sign…');
+    this.setRoiState('analyzing');
+    this.setSegments(2, false);
+    this.setStatusLine(`Observing ${outWord}… frame 2 of 3`);
+
+    setTimeout(() => {
+      this.applyConfirmedWord(outWord, gesture.conf, gesture.gloss);
+      this.addToken(outWord);
+      if (this.isStreaming) this.holdResult(outWord);
+      window.TransifyUI.toast(`Confirmed "${outWord}" (${(gesture.conf * 100).toFixed(1)}%)`, 'success');
+    }, 260);
+  },
+
+  applyConfirmedWord(word, conf, gloss = '') {
+    this.lastConfirmedWord = word;
+    this.lastConfirmedConf = conf;
+    this.lastStatus = 'CONFIRMED';
+
+    const pct = Math.round(conf * 100);
+    const hasBn = /[\u0980-\u09FF]/.test(word);
+    this.setStatus('confirmed', `Confirmed: ${word}`);
+    this.setRoiState('confirmed');
+    this.setSegments(3, true);
+    this.setStatusLine(`Confirmed after 3 matching frames · ${this.lexicon.toUpperCase()}`);
+
+    const displayEl = document.getElementById('pred-word-display');
+    if (displayEl) {
+      if (this.wordAnimTimer) clearTimeout(this.wordAnimTimer);
+      displayEl.classList.remove('is-idle');
+      displayEl.classList.toggle('bn', hasBn);
+      displayEl.textContent = word;
+
+      let size = 64;
+      const minSize = 32;
+      displayEl.style.fontSize = `${size}px`;
+      while (displayEl.scrollWidth > displayEl.clientWidth && size > minSize) {
+        size -= 2;
+        displayEl.style.fontSize = `${size}px`;
+      }
+    }
+
+    const metaEl = document.getElementById('pred-meta-line');
+    if (metaEl) metaEl.textContent = `Lexicon: ${this.lexicon.toUpperCase()}${gloss ? ' · ' + gloss : ''}`;
+
+    // Confidence ring SVG update
+    const ring = document.getElementById('confidence-ring');
+    const confPct = document.getElementById('pred-conf-pct');
+    if (ring) {
+      ring.style.strokeDashoffset = String(this.RING_CIRC * (1 - Math.min(1, Math.max(0, conf))));
+      ring.style.stroke = '#0D7A5F';
+    }
+    if (confPct) confPct.textContent = `${pct}%`;
+
+    // Fullscreen HUD update
+    const hudWord = document.getElementById('hud-word');
+    const hudConf = document.getElementById('hud-conf');
+    if (hudWord) hudWord.textContent = word;
+    if (hudConf) hudConf.textContent = `${pct}% CONF`;
+
+    // Enable Speak & Add actions
+    const speakBtn = document.getElementById('speak-word-btn');
+    const speakLbl = document.getElementById('speak-word-label');
+    const addBtn = document.getElementById('add-to-sentence-btn');
+    if (speakBtn) speakBtn.disabled = false;
+    if (speakLbl) speakLbl.textContent = `Speak ${word}`;
+    if (addBtn) addBtn.disabled = false;
+
+    window.TransifyUI.announce(`Recognized sign: ${word}, ${pct} percent sure.`);
+  },
+
+  holdResult(word) {
+    this.isHolding = true;
+    if (this.videoEl && !this.videoEl.paused) {
+      try { this.videoEl.pause(); } catch (_) {}
+    }
+    const overlay = document.getElementById('sign-next-move-overlay');
+    const lbl = document.getElementById('sign-next-move-label');
+    if (lbl) lbl.textContent = `✓ Sign: ${word}`;
+    if (overlay) overlay.style.display = 'flex';
+  },
+
+  async resumeNextMove() {
+    this.isHolding = false;
+    document.getElementById('sign-next-move-overlay').style.display = 'none';
+    if (this.videoEl && this.isStreaming && this.videoEl.paused) {
+      try { await this.videoEl.play(); } catch (_) {}
+    }
+    await window.TransifyAPI.resetSign();
+    this.setRoiState('idle');
+    this.setSegments(0, false);
+    this.setStatus('ready', 'Show your hand in the box');
+  },
+
+  /* ---------- 21-Point Hand Skeleton Canvas Renderer ---------- */
+  drawSkeleton() {
+    if (!this.ctx || !this.canvasEl || !this.videoEl) return;
+    const rect = this.canvasEl.getBoundingClientRect();
+    const w = Math.round(rect.width) || 640;
+    const h = Math.round(rect.height) || 480;
+    if (this.canvasEl.width !== w || this.canvasEl.height !== h) {
+      this.canvasEl.width = w;
+      this.canvasEl.height = h;
+    }
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, w, h);
+
+    if (!this.lastLandmarks || this.lastLandmarks.length < 21) return;
+
+    const confirmed = this.lastStatus === 'CONFIRMED';
+    const vw = this.videoEl.videoWidth || 640;
+    const vh = this.videoEl.videoHeight || 480;
+    const scale = Math.max(w / vw, h / vh);
+    const drawW = vw * scale;
+    const drawH = vh * scale;
+    const offX = (w - drawW) / 2;
+    const offY = (h - drawH) / 2;
+
+    // Mirror X to match mirrored preview video
+    const pts = this.lastLandmarks.map(p => [offX + (1 - p[0]) * drawW, offY + p[1] * drawH]);
+    const states = this.lastFingerStates || [true, true, true, true, true];
+
+    const activeColor = confirmed ? '#22C55E' : '#FFCB05';
+    const foldedColor = 'rgba(139, 148, 158, 0.55)';
+    const palmColor = confirmed ? 'rgba(63, 185, 140, 0.9)' : 'rgba(46, 163, 184, 0.92)';
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Translucent palm triangle
+    ctx.fillStyle = confirmed ? 'rgba(63, 185, 140, 0.14)' : 'rgba(46, 163, 184, 0.14)';
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    ctx.lineTo(pts[5][0], pts[5][1]);
+    ctx.lineTo(pts[17][0], pts[17][1]);
+    ctx.closePath();
+    ctx.fill();
+
+    // Palm structural bones
+    ctx.strokeStyle = palmColor;
+    ctx.lineWidth = 3.5;
+    [[0, 1], [0, 5], [0, 9], [0, 13], [0, 17], [5, 9], [9, 13], [13, 17]].forEach(([a, b]) => {
+      ctx.beginPath();
+      ctx.moveTo(pts[a][0], pts[a][1]);
+      ctx.lineTo(pts[b][0], pts[b][1]);
+      ctx.stroke();
+    });
+
+    // 5 finger chains
+    const chains = [
+      [[1, 2], [2, 3], [3, 4]],
+      [[5, 6], [6, 7], [7, 8]],
+      [[9, 10], [10, 11], [11, 12]],
+      [[13, 14], [14, 15], [15, 16]],
+      [[17, 18], [18, 19], [19, 20]]
+    ];
+    ctx.lineWidth = 4;
+    chains.forEach((chain, idx) => {
+      ctx.strokeStyle = states[idx] ? activeColor : foldedColor;
+      chain.forEach(([a, b]) => {
+        ctx.beginPath();
+        ctx.moveTo(pts[a][0], pts[a][1]);
+        ctx.lineTo(pts[b][0], pts[b][1]);
+        ctx.stroke();
+      });
+    });
+
+    // 21 joints
+    for (let i = 0; i < 21; i++) {
+      const [x, y] = pts[i];
+      ctx.beginPath();
+      ctx.arc(x, y, i === 0 ? 5.5 : 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = activeColor;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#0E0C17';
+      ctx.stroke();
+    }
+    ctx.restore();
+  },
+
+  /* ---------- Status / Indicator Helpers ---------- */
+  setStatus(state, text) {
+    const dot = document.getElementById('sign-status-dot');
+    const txt = document.getElementById('sign-status-text');
+    if (dot) {
+      dot.className = 'status-dot';
+      if (state === 'ready') dot.classList.add('state-ready');
+      else if (state === 'analyzing') dot.classList.add('state-analyzing');
+      else if (state === 'confirmed') dot.classList.add('state-confirmed');
+      else if (state === 'error') dot.classList.add('state-error');
+    }
+    if (txt) txt.textContent = text;
+  },
+
+  setStatusLine(text) {
+    const el = document.getElementById('pred-status-line');
+    if (el) el.textContent = text;
+  },
+
+  setRoiState(state) {
+    const box = document.getElementById('sign-roi-box');
+    if (!box) return;
+    box.classList.toggle('analyzing', state === 'analyzing');
+    box.classList.toggle('confirmed', state === 'confirmed');
+  },
+
+  setSegments(count, confirmed = false) {
+    const clamped = Math.max(0, Math.min(3, count));
+    const bar = document.getElementById('sign-segments-bar');
+    if (bar) bar.setAttribute('aria-valuenow', String(clamped));
+    const badge = document.getElementById('consensus-badge');
+    if (badge) badge.textContent = `${clamped} / 3 FRAMES`;
+    [1, 2, 3].forEach(i => {
+      const seg = document.getElementById(`seg-${i}`);
+      if (!seg) return;
+      seg.classList.toggle('on', !confirmed && i <= clamped);
+      seg.classList.toggle('confirmed', confirmed && i <= clamped);
+    });
+  },
+
+  /* ---------- Fingerspelling (Letters A–Z) ---------- */
+  onLetterClick(letter) {
+    if (!letter || letter.length !== 1) return;
+    this.spelledWord += letter.toUpperCase();
+    this.renderSpelledWord();
+    window.TransifyAPI.fingerspell({ direct_letter: letter.toUpperCase() });
+  },
+
+  backspaceLetter() {
+    this.spelledWord = this.spelledWord.slice(0, -1);
+    this.renderSpelledWord();
+    window.TransifyAPI.fingerspell({ direct_letter: 'DELETE' });
+  },
+
+  commitSpelledWord() {
+    const word = this.spelledWord.trim();
+    if (!word) {
+      window.TransifyUI.toast('Tap letters A–Z to spell a word first.', 'warning');
+      return;
+    }
+    const formatted = word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    this.addToken(formatted);
+    this.spelledWord = '';
+    this.renderSpelledWord();
+    window.TransifyAPI.fingerspell({ direct_letter: 'SPACE' });
+    window.TransifyUI.toast(`Added "${formatted}" to sentence.`, 'success');
+  },
+
+  clearSpelledWord() {
+    this.spelledWord = '';
+    this.renderSpelledWord();
+    window.TransifyAPI.resetFingerspell();
+    window.TransifyUI.toast('Spelling buffer cleared.', 'info');
+  },
+
+  renderSpelledWord() {
+    const el = document.getElementById('spelled-word-display');
+    if (el) el.textContent = this.spelledWord || '—';
+  },
+
+  /* ---------- Persistent Sentence Builder (280ms Auto-Smooth) ---------- */
+  addToken(token) {
+    const clean = String(token || '').trim();
+    if (!clean) return;
+    this.sentenceTokens.push(clean);
+    this.renderSentence();
+    this.scheduleSmooth();
+  },
+
+  removeToken(index) {
+    this.sentenceTokens.splice(index, 1);
+    this.renderSentence();
+    this.scheduleSmooth();
+  },
+
+  clearSentence() {
+    this.sentenceTokens = [];
+    this.smoothedSentence = '';
+    this.renderSentence();
+    window.TransifyAPI.resetSentence();
+    window.TransifyUI.toast('Sentence cleared.', 'info');
+  },
+
+  scheduleSmooth() {
+    if (this.smoothTimer) clearTimeout(this.smoothTimer);
+    if (!this.sentenceTokens.length) {
+      this.smoothedSentence = '';
+      this.renderSentenceText();
+      return;
+    }
+    this.smoothTimer = setTimeout(async () => {
+      const res = await window.TransifyAPI.smoothSentence(this.sentenceTokens);
+      this.smoothedSentence = (res && res.sentence) ? res.sentence : window.TransifyAPI.localSmoothSentence(this.sentenceTokens);
+      this.renderSentenceText();
+    }, 280);
+  },
+
+  renderSentence() {
+    const chips = document.getElementById('sentence-chips');
+    const countBadge = document.getElementById('sentence-token-count');
+    if (countBadge) {
+      const n = this.sentenceTokens.length;
+      countBadge.textContent = `${n} ${n === 1 ? 'token' : 'tokens'}`;
+    }
+    if (!chips) return;
+
+    if (!this.sentenceTokens.length) {
+      chips.innerHTML = '<span class="sentence-empty">Confirmed signs or spelled words appear here.</span>';
+      this.renderSentenceText();
+      return;
+    }
+
+    chips.innerHTML = this.sentenceTokens.map((tok, i) => `
+      ${i > 0 ? '<span class="token-plus" aria-hidden="true">+</span>' : ''}
+      <span class="token-chip">
+        <span>${tok}</span>
+        <button type="button" class="token-remove" data-rm-idx="${i}" aria-label="Remove ${tok}">×</button>
+      </span>
+    `).join('');
+
+    chips.querySelectorAll('[data-rm-idx]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.removeToken(parseInt(btn.getAttribute('data-rm-idx'), 10));
+      });
+    });
+
+    this.renderSentenceText();
+  },
+
+  renderSentenceText() {
+    const el = document.getElementById('sentence-text');
+    if (!el) return;
+    if (this.smoothedSentence) {
+      el.textContent = this.smoothedSentence;
+      el.classList.remove('is-placeholder');
+    } else if (this.sentenceTokens.length) {
+      el.textContent = window.TransifyAPI.localSmoothSentence(this.sentenceTokens);
+      el.classList.remove('is-placeholder');
+    } else {
+      el.textContent = 'Your smoothed sentence will appear here…';
+      el.classList.add('is-placeholder');
+    }
+  }
+};

@@ -1,0 +1,21 @@
+/* ==========================================================================
+   Transify — Bootstrap Entry Point
+   ========================================================================== */
+
+document.addEventListener('DOMContentLoaded', () => {
+  window.TransifyUI.initTheme();
+  window.TransifyHome.init();
+  window.TransifySign.init();
+  window.TransifyBraille.init();
+
+  window.TransifyUI.initRouter((route) => {
+    // Stop active Sign webcam cleanly if user navigates away
+    if (route !== 'sign' && window.TransifySign.isStreaming) {
+      window.TransifySign.stopCamera();
+    }
+    // Close Braille camera modal if user navigates away
+    if (route !== 'braille') {
+      window.TransifyBraille.closeCameraModal();
+    }
+  });
+});

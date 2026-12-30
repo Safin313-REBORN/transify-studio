@@ -1,0 +1,237 @@
+/* ==========================================================================
+   Transify Assistive Diagnostic Studio — Clinical Design Tokens
+   Discipline: NHS Digital / Philips Healthcare / Epic Systems / IBM Carbon
+   Modes: Light Clinical (Default) | Dark Night-Shift | High-Contrast (AAA)
+   ========================================================================== */
+
+/* Local self-hosted Hind Siliguri (Bengali & Indic) */
+@font-face {
+  font-family: 'Hind Siliguri';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/HindSiliguri-400-0.woff2') format('woff2');
+  unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1, U+11DF0-11DF1;
+}
+@font-face {
+  font-family: 'Hind Siliguri';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/HindSiliguri-400-2.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Hind Siliguri';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/HindSiliguri-500-3.woff2') format('woff2');
+  unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1, U+11DF0-11DF1;
+}
+@font-face {
+  font-family: 'Hind Siliguri';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/HindSiliguri-500-5.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Hind Siliguri';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/HindSiliguri-600-6.woff2') format('woff2');
+  unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1, U+11DF0-11DF1;
+}
+@font-face {
+  font-family: 'Hind Siliguri';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/HindSiliguri-600-8.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Hind Siliguri';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/HindSiliguri-700-9.woff2') format('woff2');
+  unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1, U+11DF0-11DF1;
+}
+@font-face {
+  font-family: 'Hind Siliguri';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/HindSiliguri-700-11.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Institutional Typography */
+  --font-ui: 'IBM Plex Sans', 'Hind Siliguri', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'IBM Plex Sans', 'Hind Siliguri', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  --font-bengali: 'Hind Siliguri', 'IBM Plex Sans', system-ui, sans-serif;
+
+  /* Geometry — Sharp Institutional Scale (NO bubbly radii) */
+  --header-h: 56px;
+  --subbar-h: 48px;
+  --toolbar-h: 52px;
+  --radius-badge: 2px;
+  --radius-control: 4px;
+  --radius-panel: 6px;
+  --border-w: 1px;
+  --touch-min: 44px;
+
+  /* Clinical Motion (Damped, Fast, Zero Bounce) */
+  --ease-clinical: cubic-bezier(0.2, 0, 0.38, 0.9);
+  --dur-fast: 120ms;
+  --dur-base: 150ms;
+
+  /* Fixed Dark Monitor Tokens */
+  --monitor-bg: #0B0F14;
+  --monitor-bar: #111820;
+  --monitor-border: #24303C;
+  --monitor-border-strong: #2D3B48;
+  --monitor-ink: #F0F6FC;
+  --monitor-muted: #9AA8B6;
+  --monitor-signal: #2EA3B8;
+}
+
+/* ---------- LIGHT CLINICAL MODE (DEFAULT) ---------- */
+:root,
+[data-theme="light"] {
+  --canvas: #F2F5F7;
+  --surface: #FFFFFF;
+  --surface-alt: #F8FAFB;
+  --surface-inset: #EEF2F5;
+  --border: #D0D7DE;
+  --border-strong: #B6C2CF;
+
+  --ink: #0F172A;
+  --ink-2: #334155;
+  --ink-muted: #596773;
+
+  --accent: #005A70;
+  --accent-hover: #004455;
+  --accent-tint: #E6F2F5;
+  --accent-border: #9CC3CE;
+  --accent-ink: #FFFFFF;
+
+  --ok: #0D7A5F;
+  --ok-bg: #E6F4F0;
+  --ok-border: #8CC9B8;
+
+  --warn: #B45309;
+  --warn-bg: #FEF3C7;
+  --warn-border: #E5C07B;
+
+  --err: #B91C1C;
+  --err-bg: #FEE2E2;
+  --err-border: #E0A2A2;
+
+  --focus-ring: #005A70;
+
+  --dot-off-bg: #F8FAFB;
+  --dot-off-border: #CBD5E1;
+  --dot-off-ink: #596773;
+  --dot-on-bg: #005A70;
+  --dot-on-border: #005A70;
+  --dot-on-ink: #FFFFFF;
+}
+
+/* ---------- DARK NIGHT-SHIFT CLINICAL MONITOR ---------- */
+[data-theme="dark"] {
+  --canvas: #0D1117;
+  --surface: #161B22;
+  --surface-alt: #1C2128;
+  --surface-inset: #0B0F14;
+  --border: #30363D;
+  --border-strong: #484F58;
+
+  --ink: #F0F6FC;
+  --ink-2: #C9D1D9;
+  --ink-muted: #8B949E;
+
+  --accent: #2EA3B8;
+  --accent-hover: #3EB7CD;
+  --accent-tint: #102B33;
+  --accent-border: #256F7F;
+  --accent-ink: #0D1117;
+
+  --ok: #3FB98C;
+  --ok-bg: #0F2920;
+  --ok-border: #23865F;
+
+  --warn: #E3A02E;
+  --warn-bg: #2E2108;
+  --warn-border: #9E6A03;
+
+  --err: #F07178;
+  --err-bg: #321316;
+  --err-border: #B91C1C;
+
+  --focus-ring: #2EA3B8;
+
+  --dot-off-bg: #1C2128;
+  --dot-off-border: #484F58;
+  --dot-off-ink: #8B949E;
+  --dot-on-bg: #2EA3B8;
+  --dot-on-border: #2EA3B8;
+  --dot-on-ink: #0D1117;
+}
+
+/* ---------- HIGH-CONTRAST MODE (WCAG AAA MEDICAL ACCESSIBILITY) ---------- */
+[data-theme="hc"] {
+  --border-w: 2px;
+  --canvas: #000000;
+  --surface: #0A0A0A;
+  --surface-alt: #121212;
+  --surface-inset: #000000;
+  --border: #FFCC00;
+  --border-strong: #FFCC00;
+
+  --ink: #FFFFFF;
+  --ink-2: #FFFFFF;
+  --ink-muted: #F0F0F0;
+
+  --accent: #FFCC00;
+  --accent-hover: #FFE066;
+  --accent-tint: #1F1900;
+  --accent-border: #FFCC00;
+  --accent-ink: #000000;
+
+  --ok: #4ADE80;
+  --ok-bg: #002914;
+  --ok-border: #4ADE80;
+
+  --warn: #FFCC00;
+  --warn-bg: #261F00;
+  --warn-border: #FFCC00;
+
+  --err: #FF6B6B;
+  --err-bg: #330000;
+  --err-border: #FF6B6B;
+
+  --focus-ring: #FFCC00;
+
+  --dot-off-bg: #0A0A0A;
+  --dot-off-border: #FFCC00;
+  --dot-off-ink: #FFFFFF;
+  --dot-on-bg: #FFCC00;
+  --dot-on-border: #FFFFFF;
+  --dot-on-ink: #000000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

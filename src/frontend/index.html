@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Transify — Assistive Diagnostic Studio</title>
+  <meta name="description" content="Clinical assistive workstation for Hand Gesture (ASL &amp; BdSL) recognition and Optical Braille scanning, Text-to-Braille conversion, and Bharati Braille reference.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='0' y='0' width='28' height='28' rx='4' fill='%23005A70'/%3E%3Ccircle cx='10' cy='8' r='2' fill='%23FFFFFF'/%3E%3Ccircle cx='18' cy='8' r='2' fill='%23FFFFFF' opacity='0.35'/%3E%3Ccircle cx='10' cy='14' r='2' fill='%23FFFFFF'/%3E%3Ccircle cx='18' cy='14' r='2' fill='%23FFFFFF'/%3E%3Ccircle cx='10' cy='20' r='2' fill='%23FFFFFF' opacity='0.35'/%3E%3Ccircle cx='18' cy='20' r='2' fill='%23FFFFFF'/%3E%3C/svg%3E">
+
+  <!-- Official Medical Typography: IBM Plex Sans & IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/home.css">
+  <link rel="stylesheet" href="./css/sign.css">
+  <link rel="stylesheet" href="./css/braille.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- =====================================================================
+       OFFICIAL 56px CLINICAL TOP HEADER BAR
+       ===================================================================== -->
+  <header class="topbar" role="banner">
+    <div class="topbar-left">
+      <a href="#home" class="brand" id="nav-brand" aria-label="Transify Assistive Diagnostic Studio Home">
+        <!-- Clinical geometric mark: 6-dot tactile cross in Deep Clinical Teal -->
+        <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
+          <rect x="0.5" y="0.5" width="27" height="27" rx="4" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+          <path d="M14 5v18M5 14h18" stroke="var(--accent-ink)" stroke-width="1" opacity="0.25"/>
+          <circle cx="9.5" cy="8.2" r="2.1" fill="var(--accent-ink)"/>
+          <circle cx="18.5" cy="8.2" r="2.1" fill="var(--accent-ink)" opacity="0.35"/>
+          <circle cx="9.5" cy="14" r="2.1" fill="var(--accent-ink)"/>
+          <circle cx="18.5" cy="14" r="2.1" fill="var(--accent-ink)"/>
+          <circle cx="9.5" cy="19.8" r="2.1" fill="var(--accent-ink)" opacity="0.35"/>
+          <circle cx="18.5" cy="19.8" r="2.1" fill="var(--accent-ink)"/>
+        </svg>
+        <span class="brand-wordmark">Transify</span>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-sub">Assistive Diagnostic Studio</span>
+      </a>
+
+      <nav class="nav-primary" aria-label="Primary navigation">
+        <a href="#home" class="nav-link active" data-route="home" id="nav-link-home">Overview</a>
+        <a href="#sign" class="nav-link" data-route="sign" id="nav-link-sign">Hand Gesture Translator</a>
+        <a href="#braille" class="nav-link" data-route="braille" id="nav-link-braille">Braille Studio</a>
+      </nav>
+    </div>
+
+    <div class="theme-switcher" role="group" aria-label="Display contrast mode">
+      <button type="button" class="theme-btn" data-theme-set="light" aria-pressed="true" aria-label="Light clinical mode" title="Light clinical mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+        <span class="theme-label">Light</span>
+      </button>
+      <button type="button" class="theme-btn" data-theme-set="dark" aria-pressed="false" aria-label="Dark night-shift mode" title="Dark night-shift monitor">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <span class="theme-label">Dark</span>
+      </button>
+      <button type="button" class="theme-btn" data-theme-set="hc" aria-pressed="false" aria-label="High Contrast WCAG AAA mode" title="High Contrast (WCAG AAA)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>
+        </svg>
+        <span class="theme-label">High Contrast</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- ===================================================================
+         VIEW 0: OVERVIEW
+         =================================================================== -->
+    <section id="view-home" class="page-view active" aria-label="Workstation Overview">
+      <div class="overview-band">
+        <div class="overview-band-inner">
+          <div>
+            <span class="micro-label">Institutional Assistive Workstation · Two-Module Scope</span>
+            <h1 class="overview-h1">Hand Gesture &amp; Braille Translation System</h1>
+            <p class="overview-lead">Local-processing optical recognition workstation for ASL/BdSL sign language translation and embossed UEB/Bharati Braille document conversion. No video frames are recorded or stored.</p>
+          </div>
+          <div class="overview-spec-table" aria-label="System specifications">
+            <div class="overview-spec-cell">
+              <span class="overview-spec-val">21-pt</span>
+              <span class="overview-spec-lbl">Hand Landmarks</span>
+            </div>
+            <div class="overview-spec-cell">
+              <span class="overview-spec-val">24 + 26</span>
+              <span class="overview-spec-lbl">Gestures / A–Z</span>
+            </div>
+            <div class="overview-spec-cell">
+              <span class="overview-spec-val">6-dot</span>
+              <span class="overview-spec-lbl">UEB &amp; Bharati</span>
+            </div>
+            <div class="overview-spec-cell">
+              <span class="overview-spec-val">AAA</span>
+              <span class="overview-spec-lbl">Contrast Ready</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="overview-main">
+        <div class="overview-grid">
+          <!-- Module 01: Hand Gesture Translator -->
+          <article class="module-panel">
+            <div class="module-panel-head">
+              <span class="micro-label">Module 01 · Real-Time Vision</span>
+              <span class="module-code">SIGN / ASL · BdSL</span>
+            </div>
+            <div class="module-preview module-preview-monitor" aria-hidden="true">
+              <div class="preview-frame">
+                <i class="preview-bracket tl"></i>
+                <i class="preview-bracket tr"></i>
+                <i class="preview-bracket bl"></i>
+                <i class="preview-bracket br"></i>
+                <svg class="preview-hand-svg" viewBox="0 0 100 100">
+                  <polygon class="h-palm" points="48,84 58,50 36,56"/>
+                  <line class="h-bone-palm" x1="48" y1="84" x2="60" y2="74"/>
+                  <line class="h-bone-palm" x1="48" y1="84" x2="58" y2="50"/>
+                  <line class="h-bone-palm" x1="48" y1="84" x2="50" y2="47"/>
+                  <line class="h-bone-palm" x1="48" y1="84" x2="42" y2="50"/>
+                  <line class="h-bone-palm" x1="48" y1="84" x2="36" y2="56"/>
+                  <polyline class="h-bone-palm" fill="none" points="58,50 50,47 42,50 36,56"/>
+                  <polyline class="h-bone" fill="none" points="60,74 68,63 74,52 79,43"/>
+                  <polyline class="h-bone" fill="none" points="58,50 61,35 62,25 62,17"/>
+                  <polyline class="h-bone" fill="none" points="50,47 50,31 49,21 48,13"/>
+                  <polyline class="h-bone" fill="none" points="42,50 40,36 39,26 38,18"/>
+                  <polyline class="h-bone" fill="none" points="36,56 32,45 30,37 28,30"/>
+                  <circle class="h-joint" cx="48" cy="84" r="2.2"/>
+                  <circle class="h-joint" cx="60" cy="74" r="1.8"/>
+                  <circle class="h-joint" cx="68" cy="63" r="1.8"/>
+                  <circle class="h-joint" cx="74" cy="52" r="1.8"/>
+                  <circle class="h-tip" cx="79" cy="43" r="2.4"/>
+                  <circle class="h-joint" cx="58" cy="50" r="1.8"/>
+                  <circle class="h-joint" cx="61" cy="35" r="1.8"/>
+                  <circle class="h-joint" cx="62" cy="25" r="1.8"/>
+                  <circle class="h-tip" cx="62" cy="17" r="2.4"/>
+                  <circle class="h-joint" cx="50" cy="47" r="1.8"/>
+                  <circle class="h-joint" cx="50" cy="31" r="1.8"/>
+                  <circle class="h-joint" cx="49" cy="21" r="1.8"/>
+                  <circle class="h-tip" cx="48" cy="13" r="2.4"/>
+                  <circle class="h-joint" cx="42" cy="50" r="1.8"/>
+                  <circle class="h-joint" cx="40" cy="36" r="1.8"/>
+                  <circle class="h-joint" cx="39" cy="26" r="1.8"/>
+                  <circle class="h-tip" cx="38" cy="18" r="2.4"/>
+                  <circle class="h-joint" cx="36" cy="56" r="1.8"/>
+                  <circle class="h-joint" cx="32" cy="45" r="1.8"/>
+                  <circle class="h-joint" cx="30" cy="37" r="1.8"/>
+                  <circle class="h-tip" cx="28" cy="30" r="2.4"/>
+                </svg>
+              </div>
+              <div class="preview-telemetry">
+                <span class="preview-telemetry-dot"></span>
+                <span>HELLO · CONF 98.7%</span>
+              </div>
+            </div>
+            <div class="module-body">
+              <div class="module-badges">
+                <span class="badge badge-accent">ASL</span>
+                <span class="badge badge-accent">BdSL</span>
+                <span class="badge">HaGRID 24</span>
+                <span class="badge">Fingerspelling A–Z</span>
+              </div>
+              <h2 class="module-title">Hand Gesture Translator</h2>
+              <p class="module-desc">Edge-to-edge split video monitor with 21-point MediaPipe hand tracking, multi-frame consensus stabilization, one-shot confirmation hold, A–Z keypad, and sentence transcript smoothing.</p>
+            </div>
+            <div class="module-footer">
+              <span class="module-note">Endpoint: <span class="mono">/api/sign/*</span></span>
+              <a href="#sign" class="btn btn-primary" id="home-open-sign">Open Translator</a>
+            </div>
+          </article>
+
+          <!-- Module 02: Braille Studio -->
+          <article class="module-panel">
+            <div class="module-panel-head">
+              <span class="micro-label">Module 02 · Optical Recognition</span>
+              <span class="module-code">BRAILLE / UEB · BHARATI</span>
+            </div>
+            <div class="module-preview module-preview-light">
+              <div class="mini-braille-wrap">
+                <div class="mini-braille-grid" role="group" aria-label="Interactive mini Braille cell">
+                  <button type="button" class="mini-dot active" data-mini-dot="1" aria-label="Dot 1" aria-pressed="true">1</button>
+                  <button type="button" class="mini-dot" data-mini-dot="4" aria-label="Dot 4" aria-pressed="false">4</button>
+                  <button type="button" class="mini-dot" data-mini-dot="2" aria-label="Dot 2" aria-pressed="false">2</button>
+                  <button type="button" class="mini-dot" data-mini-dot="5" aria-label="Dot 5" aria-pressed="false">5</button>
+                  <button type="button" class="mini-dot" data-mini-dot="3" aria-label="Dot 3" aria-pressed="false">3</button>
+                  <button type="button" class="mini-dot" data-mini-dot="6" aria-label="Dot 6" aria-pressed="false">6</button>
+                </div>
+                <div class="mini-braille-readout" aria-live="polite">
+                  <span class="mini-braille-letter" id="home-mini-letter">A</span>
+                  <span class="mini-braille-meta" id="home-mini-dots">Dots 1</span>
+                  <span class="mini-braille-unicode" id="home-mini-unicode">⠁ · U+2801</span>
+                </div>
+              </div>
+              <span class="mini-braille-caption">Click tactile dots to test live 6-dot decoding</span>
+            </div>
+            <div class="module-body">
+              <div class="module-badges">
+                <span class="badge badge-accent">Optical IQA &amp; OCR</span>
+                <span class="badge badge-accent">Text to Braille</span>
+                <span class="badge bn">Bharati (বাংলা)</span>
+                <span class="badge">TXT / BRF Export</span>
+              </div>
+              <h2 class="module-title">Braille Scanner &amp; Studio</h2>
+              <p class="module-desc">Acquisition panel with pre-flight Laplacian IQA checks, 4 embossed calibration samples, camera viewfinder capture, interactive 6-dot cell explorer, real-time bilingual generator, and 6-column reference.</p>
+            </div>
+            <div class="module-footer">
+              <span class="module-note">Endpoint: <span class="mono">/api/braille/*</span></span>
+              <a href="#braille" class="btn btn-primary" id="home-open-braille">Open Braille Studio</a>
+            </div>
+          </article>
+        </div>
+
+        <footer class="overview-status-bar">
+          <span>Transify Assistive Diagnostic Studio · Strict 2-Module Release</span>
+          <span class="mono">WCAG 2.1 AAA High Contrast · prefers-reduced-motion compliant</span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 1: HAND GESTURE TRANSLATOR (EDGE-TO-EDGE SPLIT MONITOR)
+         =================================================================== -->
+    <section id="view-sign" class="page-view" aria-label="Hand Gesture Translator">
+      <!-- LEFT PANE (62%): CLINICAL DARK VIDEO MONITOR -->
+      <div class="sign-stage" id="sign-stage">
+        <!-- Solid 52px Top Instrument Toolbar -->
+        <header class="sign-toolbar">
+          <div class="sign-toolbar-left">
+            <div class="monitor-status" role="status" aria-live="polite">
+              <span class="status-dot" id="sign-status-dot" aria-hidden="true"></span>
+              <span id="sign-status-text">Camera Off</span>
+            </div>
+            <div class="lang-group" role="group" aria-label="Sign language lexicon">
+              <button type="button" class="lang-seg-btn active" id="lang-asl-btn" data-lang="asl" aria-pressed="true">ASL</button>
+              <button type="button" class="lang-seg-btn" id="lang-bdsl-btn" data-lang="bdsl" aria-pressed="false">BdSL</button>
+            </div>
+          </div>
+
+          <div class="sign-toolbar-right">
+            <button type="button" class="tb-btn" id="roi-toggle-btn" aria-pressed="false" aria-label="Toggle Center or Full ROI">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+              <span class="tb-btn-label" id="roi-toggle-label">Center ROI</span>
+            </button>
+            <button type="button" class="tb-btn" id="fullscreen-btn" aria-pressed="false" aria-label="Toggle fullscreen monitor">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+              <span class="tb-btn-label" id="fullscreen-btn-label">Fullscreen</span>
+            </button>
+            <button type="button" class="tb-btn tb-btn-stop" id="stop-camera-btn" style="display: none;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/></svg>
+              <span>Stop Camera</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Video Viewport -->
+        <div class="sign-viewport">
+          <video id="sign-video" playsinline muted></video>
+          <canvas id="sign-canvas" aria-hidden="true"></canvas>
+
+          <div class="roi-box" id="sign-roi-box" aria-hidden="true">
+            <i class="roi-corner tl"></i>
+            <i class="roi-corner tr"></i>
+            <i class="roi-corner bl"></i>
+            <i class="roi-corner br"></i>
+            <div class="roi-beam"></div>
+          </div>
+
+          <div class="fullscreen-pred-hud" id="fullscreen-pred-hud" aria-live="polite">
+            <span class="hud-word" id="hud-word">—</span>
+            <span class="hud-conf" id="hud-conf">0% CONF</span>
+          </div>
+
+          <div class="sign-next-move-overlay" id="sign-next-move-overlay" role="status" aria-live="polite">
+            <span class="sign-next-move-label" id="sign-next-move-label">LOCKED: —</span>
+            <button type="button" class="btn btn-next-move" id="btn-next-move">Next Move →</button>
+          </div>
+
+          <!-- Institutional Camera-Off / Blocked Notice Box -->
+          <div class="camera-overlay" id="camera-overlay">
+            <div class="camera-notice-box">
+              <div class="camera-notice-head" id="camera-overlay-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                <span>OPTICAL INPUT · STANDBY</span>
+              </div>
+              <div class="camera-notice-body">
+                <h2 class="camera-notice-title" id="camera-overlay-title">Camera Input Inactive</h2>
+                <p class="camera-notice-text" id="camera-overlay-body">Camera feed is processed locally for sign recognition. Video is never recorded or stored.</p>
+                <div class="camera-notice-actions">
+                  <button type="button" class="btn btn-monitor-primary" id="start-camera-btn">Start Camera</button>
+                  <span class="camera-notice-hint">Position hand inside ROI guide</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANE (38%, 440px–560px): 3-SECTION CLINICAL PANEL -->
+      <aside class="sign-sidebar" aria-label="Recognition output and transcript">
+        <!-- Section 1: Mode Switcher Bar (44px) -->
+        <div class="sign-mode-tabs" role="tablist" aria-label="Recognition mode">
+          <button type="button" class="sign-mode-tab active" role="tab" id="tab-sign-words" aria-selected="true" aria-controls="pane-sign-words">Sign Recognition</button>
+          <button type="button" class="sign-mode-tab" role="tab" id="tab-sign-letters" aria-selected="false" aria-controls="pane-sign-letters">Fingerspelling A–Z</button>
+        </div>
+
+        <!-- Section 2: Active Workspace -->
+        <div class="sign-tab-body">
+          <!-- Sign Recognition Tab -->
+          <div class="sign-panel-pane active" id="pane-sign-words" role="tabpanel" aria-labelledby="tab-sign-words">
+            <div class="section-head-row">
+              <span class="micro-label">Live Recognition</span>
+              <span class="badge mono" id="consensus-badge">0 / 3 FRAMES</span>
+            </div>
+
+            <div class="consensus-block">
+              <div class="segments-bar" id="sign-segments-bar" aria-label="Frame consensus progress">
+                <div class="seg" id="seg-1"><i></i></div>
+                <div class="seg" id="seg-2"><i></i></div>
+                <div class="seg" id="seg-3"><i></i></div>
+              </div>
+              <div class="pred-status-line" id="pred-status-line">STATUS: STANDBY · START CAMERA OR SELECT TEST INPUT</div>
+            </div>
+
+            <div class="result-row" aria-live="polite">
+              <div class="pred-word-wrap">
+                <div class="pred-word-display" id="pred-word-display">—</div>
+                <div class="pred-meta-line" id="pred-meta-line">LEXICON: ASL · AWAITING INPUT</div>
+              </div>
+              <div class="ring-wrap" aria-label="Confidence meter">
+                <svg viewBox="0 0 76 76" aria-hidden="true">
+                  <circle class="ring-track" cx="38" cy="38" r="32"/>
+                  <circle class="ring-progress" id="confidence-ring" cx="38" cy="38" r="32" stroke-dasharray="201.06" stroke-dashoffset="201.06"/>
+                </svg>
+                <div class="ring-center">
+                  <span class="ring-pct" id="pred-conf-pct">0%</span>
+                  <span class="ring-lbl">CONF</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="sign-actions-row">
+              <button type="button" class="btn btn-primary" id="speak-word-btn" disabled>
+                <svg class="btn-speak-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                <span class="btn-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span id="speak-word-label">Speak Word</span>
+              </button>
+              <button type="button" class="btn btn-secondary" id="add-to-sentence-btn" disabled>Add to Transcript</button>
+            </div>
+
+            <div class="sign-quick-ref">
+              <span class="micro-label">Quick Gesture Input (No Camera)</span>
+              <div class="sign-quick-chips" id="sign-quick-chips"></div>
+            </div>
+          </div>
+
+          <!-- Fingerspelling A–Z Tab -->
+          <div class="sign-panel-pane" id="pane-sign-letters" role="tabpanel" aria-labelledby="tab-sign-letters">
+            <div class="spell-header">
+              <div class="spell-readout">
+                <span class="micro-label">Spelling Buffer</span>
+                <strong class="spell-word" id="spelled-word-display">—</strong>
+              </div>
+              <span class="badge badge-accent mono" id="spell-lang-badge">ASL A–Z</span>
+            </div>
+
+            <div class="alphabet-grid" id="alphabet-grid" role="group" aria-label="Manual alphabet keypad A to Z"></div>
+
+            <div class="spell-actions-row">
+              <button type="button" class="btn btn-secondary" id="spell-space-btn">Space</button>
+              <button type="button" class="btn btn-secondary" id="spell-back-btn">Back</button>
+              <button type="button" class="btn btn-primary" id="spell-add-word-btn">Add Word</button>
+              <button type="button" class="btn btn-danger-outline" id="spell-clear-btn">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Persistent Transcript Panel (Pinned Bottom) -->
+        <div class="sentence-dock">
+          <div class="sentence-dock-head">
+            <span class="micro-label">Sentence Transcript</span>
+            <span class="badge mono" id="sentence-token-count">0 tokens</span>
+          </div>
+
+          <div class="sentence-chips" id="sentence-chips" aria-label="Transcript tokens">
+            <span class="sentence-empty">Confirmed signs and spelled words appear here.</span>
+          </div>
+
+          <div class="sentence-output" id="sentence-output" aria-live="polite">
+            <span class="is-placeholder" id="sentence-text">Smoothed transcript output will appear here…</span>
+            <span class="caret" id="sign-caret" aria-hidden="true"></span>
+          </div>
+
+          <div class="sentence-btn-row">
+            <button type="button" class="btn btn-primary" id="speak-sentence-btn">
+              <svg class="btn-speak-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <span class="btn-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span>Speak Sentence</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="copy-sentence-btn">Copy</button>
+            <button type="button" class="btn btn-secondary" id="clear-sentence-btn">Clear</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 2: BRAILLE SCANNER & TRANSLATION STUDIO
+         =================================================================== -->
+    <section id="view-braille" class="page-view" aria-label="Braille Studio">
+      <!-- 48px Sub-Header Strip -->
+      <div class="braille-subbar">
+        <div class="braille-subbar-inner">
+          <div class="braille-mode-tabs" role="tablist" aria-label="Braille studio mode">
+            <button type="button" class="braille-mode-tab active" role="tab" id="braille-tab-scan" data-mode="scan" aria-selected="true" aria-controls="braille-pane-scan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3M9 12h6M12 9v6"/></svg>
+              <span>Optical Scanner</span>
+            </button>
+            <button type="button" class="braille-mode-tab" role="tab" id="braille-tab-generator" data-mode="generator" aria-selected="false" aria-controls="braille-pane-generator">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M14 4l6 6-10 10H4v-6L14 4z"/></svg>
+              <span>Text to Braille</span>
+            </button>
+            <button type="button" class="braille-mode-tab" role="tab" id="braille-tab-reference" data-mode="reference" aria-selected="false" aria-controls="braille-pane-reference">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <span>Alphabet &amp; Reference</span>
+            </button>
+          </div>
+          <div class="braille-subbar-meta">
+            <span>MODULE 02</span>
+            <span>·</span>
+            <span>UEB G1 / G2 · BHARATI</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="braille-shell">
+        <!-- SUB-MODE 1: OPTICAL SCANNER -->
+        <div class="braille-subpane active" id="braille-pane-scan" role="tabpanel" aria-labelledby="braille-tab-scan">
+          <!-- Preloaded Samples Strip -->
+          <div class="samples-strip">
+            <div class="samples-strip-head">
+              <span class="micro-label">Preloaded Calibration Samples</span>
+              <span class="micro-label">Click plate to load into acquisition buffer</span>
+            </div>
+            <div class="samples-grid" id="braille-samples-grid"></div>
+          </div>
+
+          <!-- Unified Acquisition & IQA Panel -->
+          <div class="panel">
+            <div class="panel-head">
+              <span class="micro-label">Image Acquisition &amp; Quality Assessment (IQA)</span>
+              <span class="badge mono">JPEG / PNG / WEBP</span>
+            </div>
+            <div class="panel-body">
+              <div class="dropzone" id="braille-dropzone" role="button" tabindex="0" aria-label="Drop Braille image or browse files">
+                <div class="dropzone-info">
+                  <svg class="dropzone-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                  <div>
+                    <h2 class="dropzone-title" id="dropzone-title">Drop embossed Braille image or select file</h2>
+                    <p class="dropzone-sub">Raking directional light recommended for optimal dot-shadow contrast.</p>
+                  </div>
+                </div>
+
+                <div class="dropzone-preview-row" id="dropzone-preview-row">
+                  <img class="dropzone-thumb" id="dropzone-thumb" alt="Selected Braille image preview">
+                  <div class="dropzone-file-meta">
+                    <span class="dropzone-file-name" id="dropzone-file-name">Selected image</span>
+                    <span class="badge badge-confirmed mono" id="dropzone-file-size">Ready</span>
+                  </div>
+                  <button type="button" class="btn btn-subtle" id="dropzone-clear-btn" aria-label="Remove selected image">Remove</button>
+                </div>
+
+                <div class="dropzone-actions">
+                  <button type="button" class="btn btn-secondary" id="browse-file-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                    <span>Browse File</span>
+                  </button>
+                  <button type="button" class="btn btn-secondary" id="open-braille-camera-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    <span>Capture with Camera</span>
+                  </button>
+                </div>
+
+                <input type="file" id="braille-file-input" class="sr-only" accept="image/jpeg,image/png,image/webp,image/*">
+              </div>
+            </div>
+
+            <div class="acquisition-controls">
+              <div class="acq-left">
+                <div class="toolbar-field">
+                  <label for="braille-standard-select" class="toolbar-label">Standard:</label>
+                  <select id="braille-standard-select" class="studio-select">
+                    <option value="ueb1" selected>UEB Grade 1 (Uncontracted)</option>
+                    <option value="ueb2">UEB Grade 2 (Contracted)</option>
+                    <option value="bharati">Bharati Braille (বাংলা)</option>
+                  </select>
+                </div>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="braille-invert-contrast">
+                  <span>Invert Contrast</span>
+                </label>
+              </div>
+              <div class="acq-right">
+                <button type="button" class="btn btn-secondary" id="check-iqa-btn">Run Quality Check (IQA)</button>
+                <button type="button" class="btn btn-primary" id="translate-braille-btn" disabled>
+                  <span id="translate-btn-label">Translate Image</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="iqa-banner" id="braille-iqa-banner" role="status" aria-live="polite">
+              <div class="iqa-banner-head">
+                <span class="iqa-banner-title" id="iqa-banner-title">Image Quality Assessment</span>
+                <span class="badge mono" id="iqa-status-badge">—</span>
+              </div>
+              <div class="iqa-metrics-row" id="iqa-metrics-row"></div>
+              <div class="iqa-note" id="iqa-banner-note"></div>
+            </div>
+          </div>
+
+          <!-- 2-Column Diagnostic Output (40% / 60%) -->
+          <div class="diagnostic-grid">
+            <!-- Left: 6-Dot Tactile Cell Explorer -->
+            <div class="panel" id="braille-explorer-card">
+              <div class="panel-head">
+                <h2 class="panel-title">6-Dot Tactile Cell Explorer</h2>
+                <span class="badge badge-accent mono">2×3 MATRIX</span>
+              </div>
+              <div class="panel-body" style="flex: 1;">
+                <div class="cell-stage">
+                  <div class="braille-dot-grid" role="group" aria-label="Interactive 6-dot Braille cell">
+                    <button type="button" class="dot-btn" data-dot="1" aria-label="Dot 1" aria-pressed="false">1</button>
+                    <button type="button" class="dot-btn" data-dot="4" aria-label="Dot 4" aria-pressed="false">4</button>
+                    <button type="button" class="dot-btn" data-dot="2" aria-label="Dot 2" aria-pressed="false">2</button>
+                    <button type="button" class="dot-btn" data-dot="5" aria-label="Dot 5" aria-pressed="false">5</button>
+                    <button type="button" class="dot-btn" data-dot="3" aria-label="Dot 3" aria-pressed="false">3</button>
+                    <button type="button" class="dot-btn" data-dot="6" aria-label="Dot 6" aria-pressed="false">6</button>
+                  </div>
+
+                  <table class="meta-table" aria-live="polite">
+                    <tbody>
+                      <tr>
+                        <th>Character</th>
+                        <td class="meta-char-val" id="explorer-char">—</td>
+                      </tr>
+                      <tr>
+                        <th>Active Dots</th>
+                        <td class="mono" id="explorer-dots">None</td>
+                      </tr>
+                      <tr>
+                        <th>Unicode</th>
+                        <td class="mono" id="explorer-unicode">⠀ (U+2800)</td>
+                      </tr>
+                      <tr>
+                        <th class="bn">বাংলা Bharati</th>
+                        <td class="bn" id="explorer-bengali">—</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="cell-explorer-actions">
+                  <button type="button" class="btn btn-subtle" id="explorer-clear-btn">Clear</button>
+                  <button type="button" class="btn btn-primary" id="explorer-pronounce-btn">
+                    <svg class="btn-speak-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                    <span class="btn-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <span>Pronounce</span>
+                  </button>
+                  <button type="button" class="btn btn-subtle" id="explorer-invert-btn">Invert</button>
+                  <button type="button" class="btn btn-subtle" id="explorer-random-btn">Random</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Translation Report -->
+            <div class="panel">
+              <div class="panel-head">
+                <h2 class="panel-title">Translation Report</h2>
+                <div class="telemetry-strip" id="braille-telemetry-strip">
+                  <span class="badge mono" id="braille-ready-badge">STANDBY</span>
+                </div>
+              </div>
+              <div class="panel-body" style="flex: 1;">
+                <div class="output-box is-placeholder" id="braille-text-output" aria-live="polite">Load a calibration plate or upload an image above to generate a translation report.</div>
+
+                <div class="raw-unicode-box" id="braille-raw-unicode-box">
+                  <span class="micro-label">Raw Unicode Braille</span>
+                  <div class="raw-unicode-glyphs" id="braille-unicode-output">⠀</div>
+                </div>
+
+                <div class="coverage-wrap" id="braille-coverage-wrap">
+                  <div class="coverage-head">
+                    <span id="braille-coverage-label">0% READ</span>
+                    <span id="braille-coverage-detail">0 / 0 cells</span>
+                  </div>
+                  <div class="coverage-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="braille-coverage-bar-wrap">
+                    <div class="coverage-fill" id="braille-coverage-fill"></div>
+                  </div>
+                </div>
+
+                <div class="output-actions-row">
+                  <button type="button" class="btn btn-primary" id="braille-speak-btn" disabled>
+                    <svg class="btn-speak-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                    <span class="btn-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <span>Speak Aloud</span>
+                  </button>
+                  <button type="button" class="btn btn-secondary" id="braille-copy-text-btn" disabled>Copy Text</button>
+                  <button type="button" class="btn btn-secondary" id="braille-copy-unicode-btn" disabled>Copy Braille</button>
+                  <button type="button" class="btn btn-secondary" id="braille-download-txt-btn" disabled>Export .TXT</button>
+                  <button type="button" class="btn btn-secondary" id="braille-download-brf-btn" disabled>Export .BRF</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB-MODE 2: TEXT TO BRAILLE -->
+        <div class="braille-subpane" id="braille-pane-generator" role="tabpanel" aria-labelledby="braille-tab-generator">
+          <div class="samples-strip">
+            <span class="micro-label">Standard Input Presets</span>
+            <div class="presets-bar" id="braille-presets-bar"></div>
+          </div>
+
+          <div class="diagnostic-grid">
+            <div class="panel">
+              <div class="panel-head">
+                <h2 class="panel-title">Source Text (English / বাংলা)</h2>
+                <button type="button" class="btn btn-subtle" id="gen-clear-btn">Clear</button>
+              </div>
+              <div class="panel-body">
+                <textarea id="braille-generator-input" class="braille-textarea bn" placeholder="Enter English or Bengali text…" aria-label="Source text to encode into Braille"></textarea>
+                <div class="gen-stats">
+                  <span id="gen-char-count">0 characters</span>
+                  <span id="gen-cell-count">0 Braille cells</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2 class="panel-title">Encoded Braille Output</h2>
+                <span class="badge badge-confirmed mono">LIVE</span>
+              </div>
+              <div class="panel-body">
+                <div class="unicode-hero-box" id="gen-unicode-box" aria-live="polite">⠀</div>
+
+                <div class="cells-strip-wrap">
+                  <span class="micro-label">Embossed Cells Strip · Click cell to inspect in 6-Dot Explorer</span>
+                  <div class="cells-strip" id="gen-cells-strip" role="region" aria-label="Encoded tactile Braille cells"></div>
+                </div>
+
+                <div class="formula-box" id="gen-formula-box"><strong>DOT FORMULA:</strong> <span id="gen-formula-text">None</span></div>
+
+                <div class="output-actions-row">
+                  <button type="button" class="btn btn-primary" id="gen-speak-btn">
+                    <svg class="btn-speak-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                    <span class="btn-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <span>Speak Text</span>
+                  </button>
+                  <button type="button" class="btn btn-secondary" id="gen-copy-unicode-btn">Copy Unicode</button>
+                  <button type="button" class="btn btn-secondary" id="gen-copy-dots-btn">Copy Dot Numbers</button>
+                  <button type="button" class="btn btn-secondary" id="gen-download-brf-btn">Export .BRF</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB-MODE 3: ALPHABET & REFERENCE (6-COLUMN GRID) -->
+        <div class="braille-subpane" id="braille-pane-reference" role="tabpanel" aria-labelledby="braille-tab-reference">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">UEB &amp; Bharati Braille Reference Table</h2>
+              </div>
+              <div class="ref-filters" role="group" aria-label="Reference category">
+                <button type="button" class="ref-filter-btn active" data-cat="letters" aria-pressed="true">Letters (A–Z)</button>
+                <button type="button" class="ref-filter-btn" data-cat="numbers" aria-pressed="false">Numbers (0–9)</button>
+                <button type="button" class="ref-filter-btn" data-cat="punct" aria-pressed="false">Punctuation</button>
+                <button type="button" class="ref-filter-btn" data-cat="contractions" aria-pressed="false">Contractions (Grade 2)</button>
+                <button type="button" class="ref-filter-btn bn" data-cat="bengali" aria-pressed="false">বাংলা বর্ণমালা (Bharati)</button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="ref-grid" id="braille-ref-grid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       MODAL: LIVE BRAILLE CAMERA CAPTURE (FLAT CLINICAL, ZERO BLUR)
+       ===================================================================== -->
+  <div id="braille-camera-modal" class="camera-modal" role="dialog" aria-modal="true" aria-labelledby="braille-cam-title" aria-hidden="true">
+    <div class="camera-dialog">
+      <div class="camera-dialog-head">
+        <h3 class="camera-dialog-title" id="braille-cam-title">
+          <span class="rec-dot" aria-hidden="true"></span>
+          Braille Optical Viewfinder
+        </h3>
+        <button type="button" class="tb-btn" id="close-braille-camera-btn" aria-label="Close camera modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="camera-viewport">
+        <video id="braille-camera-video" playsinline muted></video>
+        <canvas id="braille-camera-canvas" class="sr-only"></canvas>
+        <div class="vf-overlay" aria-hidden="true">
+          <div class="vf-box">
+            <i class="vf-corner tl"></i>
+            <i class="vf-corner tr"></i>
+            <i class="vf-corner bl"></i>
+            <i class="vf-corner br"></i>
+            <div class="vf-dot-guide">
+              <i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+          <div class="vf-hint">Align embossed cells inside frame under directional light.</div>
+        </div>
+        <div class="camera-error-msg" id="braille-camera-error">
+          <strong style="font-size: 15px;">Camera Unavailable or Permission Denied</strong>
+          <span style="font-size: 12.5px; color: #9AA8B6;" id="braille-camera-error-text">Allow camera permission in browser settings or select a local image.</span>
+          <button type="button" class="btn btn-secondary" id="braille-camera-retry-btn">Try Again</button>
+        </div>
+      </div>
+      <div class="camera-dialog-foot">
+        <button type="button" class="tb-btn" id="flip-braille-camera-btn">Flip Camera</button>
+        <button type="button" class="btn btn-monitor-primary" id="capture-braille-camera-btn">Capture &amp; Translate</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-stack" class="toast-stack" aria-live="polite" aria-relevant="additions"></div>
+
+  <script src="./js/data.js"></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/tts.js"></script>
+  <script src="./js/ui.js"></script>
+  <script src="./js/home.js"></script>
+  <script src="./js/sign.js"></script>
+  <script src="./js/braille.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>

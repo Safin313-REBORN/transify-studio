@@ -1,0 +1,516 @@
+/* ==========================================================================
+   Transify Clinical Workstation — Base Styles, 56px Topbar, Controls
+   Strictly flat, institutional, zero shadows, zero glassmorphism, 4px–6px radii
+   ========================================================================== */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--canvas);
+  color: var(--ink);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+img, svg, video, canvas {
+  display: block;
+  max-width: 100%;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.mono,
+.tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.bn {
+  font-family: var(--font-bengali);
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.skip-link {
+  position: absolute;
+  top: -80px;
+  left: 12px;
+  z-index: 9999;
+  min-height: var(--touch-min);
+  display: inline-flex;
+  align-items: center;
+  padding: 0 16px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  border-radius: var(--radius-control);
+}
+.skip-link:focus {
+  top: 8px;
+}
+
+/* ---------- MICRO-HEADER TYPOGRAPHY ---------- */
+.micro-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  line-height: 1.2;
+}
+
+/* ---------- OFFICIAL 56px TOP HEADER BAR ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  height: var(--header-h);
+  background: var(--surface);
+  border-bottom: var(--border-w) solid var(--border);
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: 0 16px;
+  gap: 20px;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: stretch;
+  gap: 24px;
+  min-width: 0;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch-min);
+  padding-right: 4px;
+  flex-shrink: 0;
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.brand-wordmark {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.brand-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+.brand-sub {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* Flat Institutional Navigation Tabs */
+.nav-primary {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  height: 100%;
+}
+
+.nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 16px;
+  min-height: var(--touch-min);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+  transition: color var(--dur-fast) var(--ease-clinical), background-color var(--dur-fast) var(--ease-clinical), border-color var(--dur-fast) var(--ease-clinical);
+}
+
+.nav-link:hover {
+  color: var(--ink);
+  background: var(--surface-alt);
+}
+
+.nav-link.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  background: transparent;
+}
+[data-theme="hc"] .nav-link.active {
+  color: #FFCC00;
+  border-bottom-color: #FFCC00;
+}
+
+/* Right Utility: Compact Bordered 3-Way Theme Selector */
+.theme-switcher {
+  align-self: center;
+  display: inline-flex;
+  align-items: stretch;
+  border: var(--border-w) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.theme-btn {
+  min-height: var(--touch-min);
+  min-width: 44px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  background: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  border-right: var(--border-w) solid var(--border);
+  transition: background-color var(--dur-fast) var(--ease-clinical), color var(--dur-fast) var(--ease-clinical);
+}
+
+.theme-btn:last-child {
+  border-right: 0;
+}
+
+.theme-btn:hover {
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+
+.theme-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.theme-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* ---------- VIEWS ---------- */
+.page-view {
+  display: none;
+  min-height: calc(100vh - var(--header-h));
+}
+
+.page-view.active {
+  display: block;
+}
+
+/* ---------- CLINICAL BUTTONS (4px radius, >=44px touch target) ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  border: var(--border-w) solid transparent;
+  transition: background-color var(--dur-fast) var(--ease-clinical), border-color var(--dur-fast) var(--ease-clinical), color var(--dur-fast) var(--ease-clinical);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn-secondary {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--surface-alt);
+  border-color: var(--ink-muted);
+}
+
+.btn-subtle {
+  background: var(--surface-alt);
+  color: var(--ink);
+  border-color: var(--border);
+}
+.btn-subtle:hover:not(:disabled) {
+  background: var(--surface-inset);
+  border-color: var(--border-strong);
+}
+
+.btn-danger-outline {
+  background: var(--surface);
+  color: var(--err);
+  border-color: var(--err-border);
+}
+.btn-danger-outline:hover:not(:disabled) {
+  background: var(--err-bg);
+}
+
+/* ---------- 3-BAR CLINICAL AUDIO INDICATOR ---------- */
+.btn-eq {
+  display: none;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  width: 12px;
+}
+.btn.is-speaking .btn-eq {
+  display: inline-flex;
+}
+.btn.is-speaking .btn-speak-icon {
+  display: none;
+}
+.btn-eq i {
+  display: block;
+  width: 2.5px;
+  background: currentColor;
+  height: 4px;
+  animation: eqBar 600ms linear infinite alternate;
+}
+.btn-eq i:nth-child(2) {
+  animation-delay: 160ms;
+  height: 10px;
+}
+.btn-eq i:nth-child(3) {
+  animation-delay: 300ms;
+  height: 6px;
+}
+@keyframes eqBar {
+  0% { height: 3px; }
+  100% { height: 12px; }
+}
+
+/* ---------- INSTITUTIONAL BADGES (2px radius) ---------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: var(--radius-badge);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+  border: var(--border-w) solid var(--border);
+  background: var(--surface-alt);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.badge-accent {
+  background: var(--accent-tint);
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+[data-theme="hc"] .badge-accent {
+  color: #FFCC00;
+}
+
+.badge-confirmed {
+  background: var(--ok-bg);
+  color: var(--ok);
+  border-color: var(--ok-border);
+}
+
+.badge-analyzing {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-color: var(--warn-border);
+}
+
+.badge-danger {
+  background: var(--err-bg);
+  color: var(--err);
+  border-color: var(--err-border);
+}
+
+/* ---------- CLINICAL TOAST STACK (Bottom-Left, Flat, No Shadow) ---------- */
+.toast-stack {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 340px;
+  width: calc(100vw - 32px);
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface);
+  color: var(--ink);
+  border: var(--border-w) solid var(--border-strong);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-control);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.toast.toast-success { border-left-color: var(--ok); }
+.toast.toast-warning { border-left-color: var(--warn); }
+.toast.toast-danger  { border-left-color: var(--err); }
+.toast.toast-info    { border-left-color: var(--accent); }
+
+.toast.is-leaving {
+  opacity: 0;
+  transition: opacity var(--dur-fast) linear;
+}
+
+.toast-close {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-muted);
+  border-radius: var(--radius-badge);
+  font-size: 16px;
+  line-height: 1;
+}
+.toast-close:hover {
+  background: var(--surface-inset);
+  color: var(--ink);
+}
+
+/* ---------- RESPONSIVE TOP BAR ---------- */
+@media (max-width: 1080px) {
+  .brand-divider,
+  .brand-sub {
+    display: none;
+  }
+  .theme-label {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .topbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 6px 12px 0;
+    gap: 6px 12px;
+  }
+  .topbar-left {
+    display: contents;
+  }
+  .brand {
+    order: 1;
+    min-height: 44px;
+  }
+  .theme-switcher {
+    order: 2;
+    margin-left: auto;
+  }
+  .nav-primary {
+    order: 3;
+    width: calc(100% + 24px);
+    margin: 0 -12px;
+    height: 44px;
+    border-top: var(--border-w) solid var(--border);
+  }
+  .nav-link {
+    flex: 1;
+    justify-content: center;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .toast-stack {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    max-width: none;
+    width: auto;
+  }
+}

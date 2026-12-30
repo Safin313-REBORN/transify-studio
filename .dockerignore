@@ -1,0 +1,13 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+__pycache__
+*.pyc
+.pytest_cache
+.venv
+tests
+src/frontend/node_modules
+src/frontend/.vercel
+README.md
