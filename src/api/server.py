@@ -75,7 +75,7 @@ app = FastAPI(
 )
 
 # Strict CORS: never allow wildcard '*' with allow_credentials=True
-raw_cors = os.getenv("CORS_ORIGINS", "")
+raw_cors = os.getenv("CORS_ORIGINS", "https://transify-studio.vercel.app")
 configured_origins = [
     o.strip().rstrip("/")
     for o in raw_cors.split(",")
