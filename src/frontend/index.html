@@ -57,57 +57,212 @@
 
   <main id="main-content">
     <!-- ===================================================================
-         VIEW 0: HOME
+         VIEW 0: HOME (SPLIT-FOLIO EDITORIAL)
          =================================================================== -->
     <section id="view-home" class="page-view active" aria-label="Transify Home">
-      <div class="home-wrap">
-        <header class="home-header">
-          <h1 class="home-title">Transify</h1>
-          <p class="home-lead">Translate sign language from your camera and read or write Braille in English and Bengali.</p>
-        </header>
+      <div class="home-folio">
+        <!-- Left Column (42%): Institutional Identity + Editorial Hero Photo + Specs -->
+        <div class="home-col-left">
+          <div class="folio-top-strip">
+            <span class="micro-label folio-platform-tag">TRANSIFY ASSISTIVE PLATFORM &bull; V2.0</span>
+            <span class="badge badge-confirmed folio-status-badge">
+              <i class="folio-status-dot" aria-hidden="true"></i>
+              <span>SYSTEM READY</span>
+            </span>
+          </div>
 
-        <div class="home-grid">
-          <article class="tool-card">
-            <h2 class="tool-card-title">Hand Gesture Translator</h2>
-            <p class="tool-card-desc">Recognizes hand signs from your webcam in real time and builds spoken sentences.</p>
-            <ul class="tool-card-list">
-              <li>ASL and BdSL sign recognition</li>
-              <li>21-point hand landmark tracking</li>
-              <li>A–Z fingerspelling keypad</li>
-              <li>Sentence builder with text-to-speech</li>
-            </ul>
-            <div class="tool-card-foot">
-              <span class="micro-label">ASL · BdSL</span>
-              <a href="#sign" class="btn btn-primary" id="home-open-sign">Open Hand Gestures</a>
+          <header class="folio-header">
+            <h1 class="home-title">Sign Language &amp; Braille Translation</h1>
+            <p class="home-lead">Real-time webcam sign recognition and embossed Braille decoding in English and Bengali, built for calm, privacy-first assistive use.</p>
+            <p class="folio-spec-line mono">ASL / BdSL / UEB Grade 1 &amp; 2 / Bharati <span class="bn">বাংলা</span></p>
+          </header>
+
+          <figure class="hero-photo-plate">
+            <img
+              src="./assets/images/hero-assistive-editorial.webp"
+              alt="Modern accessibility workspace with human hands beside an embossed white Braille document in daylight"
+              class="editorial-photo"
+              loading="eager"
+              width="1280"
+              height="720"
+            >
+            <figcaption class="hero-photo-caption mono">OPTICAL SIGN &amp; TACTILE BRAILLE &bull; LOCAL-FIRST ENGINE</figcaption>
+          </figure>
+
+          <div class="folio-bottom">
+            <div class="folio-specs-grid" aria-label="Platform capabilities">
+              <div class="folio-spec-cell">
+                <span class="folio-spec-val mono">21-pt</span>
+                <span class="folio-spec-lbl">Hand Landmarks</span>
+              </div>
+              <div class="folio-spec-cell">
+                <span class="folio-spec-val mono">24 + 26</span>
+                <span class="folio-spec-lbl">Gestures / A&ndash;Z</span>
+              </div>
+              <div class="folio-spec-cell">
+                <span class="folio-spec-val mono">6-dot</span>
+                <span class="folio-spec-lbl">Braille Cell</span>
+              </div>
+              <div class="folio-spec-cell">
+                <span class="folio-spec-val mono">AAA</span>
+                <span class="folio-spec-lbl">High Contrast</span>
+              </div>
+            </div>
+
+            <div class="folio-footer-bar mono">
+              <span>LOCAL PROCESSING</span>
+              <span>ZERO VIDEO STORAGE</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column (58%): Balanced Full-Height Module Showcase -->
+        <div class="home-col-right">
+          <!-- Module 01: Hand Gesture Translator -->
+          <article class="module-card module-card-sign">
+            <div class="module-visual-stage module-sign-stage">
+              <img
+                src="./assets/images/module-sign-official.webp"
+                alt="Studio portrait demonstrating a clear open-palm sign language greeting gesture"
+                class="module-photo module-sign-photo"
+                loading="eager"
+                width="960"
+                height="720"
+              >
+              <div class="module-scrim" aria-hidden="true"></div>
+              <svg
+                class="sign-landmark-svg"
+                viewBox="0 0 960 720"
+                preserveAspectRatio="xMidYMid slice"
+                aria-hidden="true"
+              >
+                <!-- 4 corner ROI brackets around the photographed hand (502,269 -> 709,533) -->
+                <g class="roi-brackets" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square">
+                  <path d="M502 299 V269 H532"/>
+                  <path d="M679 269 H709 V299"/>
+                  <path d="M502 503 V533 H532"/>
+                  <path d="M679 533 H709 V503"/>
+                </g>
+                <!-- Exact MediaPipe 21-point hand skeleton connections -->
+                <g class="lm-bones" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <!-- Palm triangle -->
+                  <polygon points="612.0,509.0 587.6,397.4 654.8,423.9" class="lm-palm"/>
+                  <!-- Thumb -->
+                  <polyline points="612.0,509.0 575.9,486.7 553.0,447.8 541.3,415.8 526.0,392.0"/>
+                  <!-- Index -->
+                  <polyline points="612.0,509.0 587.6,397.4 581.7,354.1 579.5,327.3 578.4,303.4"/>
+                  <!-- Middle -->
+                  <polyline points="587.6,397.4 613.2,395.9 616.5,347.7 618.6,318.1 619.9,293.4"/>
+                  <!-- Ring -->
+                  <polyline points="613.2,395.9 635.4,406.0 644.6,361.3 648.5,333.7 650.5,309.9"/>
+                  <!-- Pinky -->
+                  <polyline points="635.4,406.0 654.8,423.9 669.2,393.0 677.8,371.7 684.6,351.5"/>
+                </g>
+                <!-- 21 landmark joints -->
+                <g class="lm-joints">
+                  <circle cx="612.0" cy="509.0" r="6"/>
+                  <circle cx="575.9" cy="486.7" r="4.5"/>
+                  <circle cx="553.0" cy="447.8" r="4.5"/>
+                  <circle cx="541.3" cy="415.8" r="4.5"/>
+                  <circle cx="526.0" cy="392.0" r="5.5" class="lm-tip"/>
+                  <circle cx="587.6" cy="397.4" r="4.5"/>
+                  <circle cx="581.7" cy="354.1" r="4.5"/>
+                  <circle cx="579.5" cy="327.3" r="4.5"/>
+                  <circle cx="578.4" cy="303.4" r="5.5" class="lm-tip"/>
+                  <circle cx="613.2" cy="395.9" r="4.5"/>
+                  <circle cx="616.5" cy="347.7" r="4.5"/>
+                  <circle cx="618.6" cy="318.1" r="4.5"/>
+                  <circle cx="619.9" cy="293.4" r="5.5" class="lm-tip"/>
+                  <circle cx="635.4" cy="406.0" r="4.5"/>
+                  <circle cx="644.6" cy="361.3" r="4.5"/>
+                  <circle cx="648.5" cy="333.7" r="4.5"/>
+                  <circle cx="650.5" cy="309.9" r="5.5" class="lm-tip"/>
+                  <circle cx="654.8" cy="423.9" r="4.5"/>
+                  <circle cx="669.2" cy="393.0" r="4.5"/>
+                  <circle cx="677.8" cy="371.7" r="4.5"/>
+                  <circle cx="684.6" cy="351.5" r="5.5" class="lm-tip"/>
+                </g>
+              </svg>
+              <span class="sign-telemetry-badge mono">
+                <i class="telemetry-dot" aria-hidden="true"></i>
+                <span>HELLO &bull; 98.7%</span>
+              </span>
+            </div>
+
+            <div class="module-content">
+              <div class="module-header">
+                <span class="micro-label">MODULE 01 &bull; HAND GESTURE TRANSLATOR</span>
+                <h2 class="module-title">Hand Gesture Translator</h2>
+                <p class="module-desc">Recognizes live ASL and BdSL hand signs using 21-point landmark tracking, includes an A&ndash;Z fingerspelling keypad, and composes spoken sentences.</p>
+              </div>
+
+              <ul class="module-tags" aria-label="Hand Gesture capabilities">
+                <li class="badge">ASL</li>
+                <li class="badge">BdSL</li>
+                <li class="badge">HaGRID 24</li>
+                <li class="badge">A&ndash;Z Keypad</li>
+              </ul>
+
+              <div class="module-foot">
+                <span class="micro-label module-endpoint">/API/SIGN/*</span>
+                <a href="#sign" class="btn btn-primary" id="home-open-sign">Open Sign Translator &rarr;</a>
+              </div>
             </div>
           </article>
 
-          <article class="tool-card">
-            <h2 class="tool-card-title">Braille Studio</h2>
-            <p class="tool-card-desc">Scan embossed Braille images, check image quality, convert text to Braille, and look up symbols.</p>
-            <div class="home-braille-demo">
-              <div class="mini-braille-grid" role="group" aria-label="Interactive 6-dot Braille cell">
-                <button type="button" class="mini-dot active" data-mini-dot="1" aria-label="Dot 1" aria-pressed="true">1</button>
-                <button type="button" class="mini-dot" data-mini-dot="4" aria-label="Dot 4" aria-pressed="false">4</button>
-                <button type="button" class="mini-dot" data-mini-dot="2" aria-label="Dot 2" aria-pressed="false">2</button>
-                <button type="button" class="mini-dot" data-mini-dot="5" aria-label="Dot 5" aria-pressed="false">5</button>
-                <button type="button" class="mini-dot" data-mini-dot="3" aria-label="Dot 3" aria-pressed="false">3</button>
-                <button type="button" class="mini-dot" data-mini-dot="6" aria-label="Dot 6" aria-pressed="false">6</button>
+          <!-- Module 02: Braille Studio -->
+          <article class="module-card module-card-braille">
+            <div class="module-visual-stage module-braille-stage">
+              <div class="braille-photo-strip">
+                <img
+                  src="./assets/images/module-braille-official.webp"
+                  alt="Macro photograph of fingertips gently reading freshly embossed white 6-dot Braille paper under raking side light"
+                  class="module-photo"
+                  loading="eager"
+                  width="960"
+                  height="720"
+                >
+                <span class="braille-photo-caption mono">EMBOSSED 6-DOT MACRO</span>
               </div>
-              <div class="mini-braille-readout" aria-live="polite">
-                <span class="mini-braille-letter" id="home-mini-letter">A</span>
-                <span class="mini-braille-meta" id="home-mini-dots">Dots 1</span>
-                <span class="mini-braille-unicode" id="home-mini-unicode">⠁ · U+2801</span>
+
+              <div class="home-braille-demo">
+                <div class="mini-braille-grid" role="group" aria-label="Interactive 6-dot Braille cell">
+                  <button type="button" class="mini-dot active" data-mini-dot="1" aria-label="Dot 1" aria-pressed="true">1</button>
+                  <button type="button" class="mini-dot" data-mini-dot="4" aria-label="Dot 4" aria-pressed="false">4</button>
+                  <button type="button" class="mini-dot" data-mini-dot="2" aria-label="Dot 2" aria-pressed="false">2</button>
+                  <button type="button" class="mini-dot" data-mini-dot="5" aria-label="Dot 5" aria-pressed="false">5</button>
+                  <button type="button" class="mini-dot" data-mini-dot="3" aria-label="Dot 3" aria-pressed="false">3</button>
+                  <button type="button" class="mini-dot" data-mini-dot="6" aria-label="Dot 6" aria-pressed="false">6</button>
+                </div>
+                <div class="mini-braille-readout" aria-live="polite">
+                  <span class="mini-braille-letter" id="home-mini-letter">A</span>
+                  <span class="mini-braille-meta" id="home-mini-dots">Dots 1</span>
+                  <span class="mini-braille-unicode" id="home-mini-unicode">⠁ &middot; U+2801</span>
+                </div>
               </div>
             </div>
-            <div class="tool-card-foot">
-              <span class="micro-label bn">UEB · Bharati বাংলা</span>
-              <a href="#braille" class="btn btn-primary" id="home-open-braille">Open Braille Studio</a>
+
+            <div class="module-content">
+              <div class="module-header">
+                <span class="micro-label">MODULE 02 &bull; BRAILLE STUDIO</span>
+                <h2 class="module-title">Braille Studio</h2>
+                <p class="module-desc">Runs image quality assessment and optical OCR on embossed Braille sheets, encodes bilingual text to Braille cells, and exports TXT or BRF files.</p>
+              </div>
+
+              <ul class="module-tags" aria-label="Braille Studio capabilities">
+                <li class="badge">Optical OCR</li>
+                <li class="badge">Text to Braille</li>
+                <li class="badge bn">বাংলা Bharati</li>
+                <li class="badge">TXT / BRF</li>
+              </ul>
+
+              <div class="module-foot">
+                <span class="micro-label module-endpoint">/API/BRAILLE/*</span>
+                <a href="#braille" class="btn btn-primary" id="home-open-braille">Open Braille Studio &rarr;</a>
+              </div>
             </div>
           </article>
         </div>
-
-        <p class="home-note">Camera video is processed frame by frame and is never recorded or saved.</p>
       </div>
     </section>
 
