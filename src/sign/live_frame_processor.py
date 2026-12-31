@@ -577,10 +577,11 @@ class LiveSignFrameProcessor:
             self.stabilizer.reset()
             self.ambiguity_counter = 0
             self.ambiguity_start_time = 0.0
-            display_msg = "Hand detected outside box! Move hand inside the target box ✋" if hand_outside_roi else "Bring hand inside the fixed guide box ✋"
+            display_msg = "Move hand inside the guide box." if hand_outside_roi else "Show your hand inside the guide box."
             gloss_msg = "Move hand inside the highlighted box on camera" if hand_outside_roi else "Position your hand inside the highlighted box on camera"
             return {
                 "success": True,
+                "tracker_ready": bool(self.hand_tracker.landmarker is not None),
                 "hand_detected": False,
                 "hand_outside_roi": hand_outside_roi,
                 "in_roi": False,
@@ -680,6 +681,8 @@ class LiveSignFrameProcessor:
                     "is_confirmed": bool(confirmed_word),
                     "stable_letter": final_word,
                     "composed_text": self.composer.text,
+                    "votes": votes,
+                    "required_votes": req_votes,
                     "consensus_progress": f"{votes}/{req_votes}",
                     "hand_bbox": [int(v) for v in hand_bbox],
                     "engine_info": engine_info,
@@ -790,7 +793,7 @@ class LiveSignFrameProcessor:
                     "language_mode": "bdsl",
                     "model_name": "BdSL Recognition Model",
                     "label": "IDLE",
-                    "display_text": "Hand in Position — Show a BdSL Sign ✋",
+                    "display_text": "Hand detected — form a BdSL sign.",
                     "gloss": "Position hand to perform a BdSL sign",
                     "english_text": "",
                     "confidence": 0.0,
@@ -889,6 +892,8 @@ class LiveSignFrameProcessor:
                 "is_confirmed": bool(confirmed_letter),
                 "stable_letter": confirmed_letter,
                 "composed_text": self.composer.text,
+                "votes": votes,
+                "required_votes": req_votes,
                 "consensus_progress": f"{votes}/{req_votes}",
                 "hand_bbox": [int(v) for v in hand_bbox],
                 "engine_info": engine_info,
@@ -1052,6 +1057,8 @@ class LiveSignFrameProcessor:
                     "is_confirmed": False,
                     "stable_letter": "",
                     "composed_text": self.composer.text,
+                    "votes": votes,
+                    "required_votes": req_votes,
                     "consensus_progress": f"{votes}/{req_votes}",
                     "hand_bbox": [int(v) for v in hand_bbox],
                     "engine_info": engine_info,
@@ -1110,7 +1117,7 @@ class LiveSignFrameProcessor:
                 "language_mode": "asl",
                 "model_name": "ASL & HaGRID Hand Gesture Model",
                 "label": "IDLE",
-                "display_text": "Hand in Position — Show a Hand Sign ✋",
+                "display_text": "Hand detected — form a sign.",
                 "gloss": "Form an ASL or HaGRID sign (e.g. Thumbs Up, Peace, OK, Fist, Hello)",
                 "english_text": "",
                 "confidence": 0.0,

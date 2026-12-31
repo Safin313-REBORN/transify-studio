@@ -292,12 +292,11 @@ window.TransifyBraille = {
     document.getElementById('dropzone-file-size').textContent = `${(file.size / 1024).toFixed(1)} KB`;
     document.getElementById('translate-braille-btn').disabled = false;
 
-    this.resetTranslationReport('Image loaded — click Translate Image to decode.', 'READY');
+    this.resetTranslationReport('Image loaded — click Translate Image to decode.', 'Ready');
     this.hideIQA();
-    window.TransifyUI.toast(`Loaded ${file.name}. Run IQA or Translate Image.`, 'info');
   },
 
-  resetTranslationReport(message = 'Load a calibration plate or upload an image above to generate a translation report.', badgeText = 'STANDBY') {
+  resetTranslationReport(message = 'Load a sample image or upload a photo above to translate it.', badgeText = 'Ready') {
     this.translatedText = '';
     this.translatedUnicode = '';
     const outBox = document.getElementById('braille-text-output');
@@ -607,7 +606,6 @@ window.TransifyBraille = {
         if (b) b.disabled = false;
       });
 
-      window.TransifyUI.toast('Braille translation complete.', 'success');
       window.TransifyUI.announce(`Translation complete: ${this.translatedText}`);
     } finally {
       if (btn) btn.disabled = !this.currentFile;

@@ -212,6 +212,17 @@ class BrailleRecognitionAdapter:
             "status": coverage_status
         }
 
+        # Standard-specific output mapping (ueb1 default, ueb2 preserves warnings, bharati maps to Bengali script)
+        if standard == "bharati" and final_text:
+            ueb_to_bharati = {
+                "a": "অ", "b": "ব", "c": "চ", "d": "দ", "e": "এ",
+                "f": "ফ", "g": "গ", "h": "হ", "i": "ই", "j": "জ",
+                "k": "ক", "l": "ল", "m": "ম", "n": "ন", "o": "ও",
+                "p": "প", "q": "ক", "r": "র", "s": "স", "t": "ত",
+                "u": "উ", "v": "ভ", "w": "ও", "x": "ক্স", "y": "য", "z": "জ",
+            }
+            final_text = "".join(ueb_to_bharati.get(ch.lower(), ch) for ch in final_text)
+
         return {
             "success": True,
             "status_code": 200,

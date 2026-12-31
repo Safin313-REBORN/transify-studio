@@ -46,7 +46,6 @@ window.TransifySign = {
     } catch (_) {}
 
     this.buildAlphabetGrid();
-    this.buildQuickGestureChips();
     this.bindEvents();
     this.applyLexiconUI();
     this.renderSentence();
@@ -70,25 +69,6 @@ window.TransifySign = {
 
     grid.querySelectorAll('.letter-btn').forEach(btn => {
       btn.addEventListener('click', () => this.onLetterClick(btn.getAttribute('data-letter')));
-    });
-  },
-
-  buildQuickGestureChips() {
-    const wrap = document.getElementById('sign-quick-chips');
-    if (!wrap) return;
-    const isBn = this.lexicon === 'bdsl';
-    wrap.innerHTML = window.TransifyData.quickGestures.map(g => {
-      const lbl = isBn && g.bn ? g.bn : g.display;
-      const activeCls = this.activeGestureLabel === g.label ? ' is-active' : '';
-      return `<button type="button" class="sign-sim-chip${isBn ? ' bn' : ''}${activeCls}" data-gesture="${g.label}" aria-pressed="${this.activeGestureLabel === g.label ? 'true' : 'false'}" title="${g.gloss}">${lbl}</button>`;
-    }).join('');
-
-    wrap.querySelectorAll('.sign-sim-chip').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const label = btn.getAttribute('data-gesture');
-        const g = window.TransifyData.quickGestures.find(item => item.label === label);
-        if (g) this.simulateGesture(g);
-      });
     });
   },
 
@@ -197,9 +177,8 @@ window.TransifySign = {
 
     const meta = document.getElementById('pred-meta-line');
     if (meta && !this.lastConfirmedWord) {
-      meta.textContent = `Lexicon: ${this.lexicon.toUpperCase()} · Waiting for input`;
+      meta.textContent = this.lexicon.toUpperCase();
     }
-    this.buildQuickGestureChips();
   },
 
   toggleRoi() {
@@ -211,8 +190,7 @@ window.TransifySign = {
     box?.classList.toggle('fullscreen-mode', isFull);
     btn?.classList.toggle('is-active', isFull);
     btn?.setAttribute('aria-pressed', String(isFull));
-    if (lbl) lbl.textContent = isFull ? 'Full Focus' : 'Center Focus';
-    window.TransifyUI.toast(`ROI focus: ${isFull ? 'Full frame' : 'Center guide'}`, 'info');
+    if (lbl) lbl.textContent = isFull ? 'Full ROI' : 'Center ROI';
   },
 
   async toggleFullscreen() {
@@ -289,7 +267,7 @@ window.TransifySign = {
     document.getElementById('camera-overlay-body').textContent = 'Allow camera permission in your browser site settings, then click Try again.';
     document.getElementById('start-camera-btn').textContent = 'Try again';
     this.setStatus('error', 'Camera blocked');
-    this.setStatusLine('Camera permission denied — use Quick Gesture Preview or Letters tab.');
+    this.setStatusLine('Camera permission denied — use the A–Z tab or allow camera access.');
     window.TransifyUI.toast('Camera access blocked or unavailable.', 'danger');
   },
 
@@ -320,12 +298,12 @@ window.TransifySign = {
     const overlay = document.getElementById('camera-overlay');
     if (overlay) overlay.style.display = 'flex';
     document.getElementById('camera-overlay-icon')?.classList.remove('is-error');
-    document.getElementById('camera-overlay-title').textContent = 'Camera Input Inactive';
-    document.getElementById('camera-overlay-body').textContent = 'Start your camera to detect 21-point hand landmarks in real time, or test gestures directly on the right.';
+    document.getElementById('camera-overlay-title').textContent = 'Camera is off';
+    document.getElementById('camera-overlay-body').textContent = 'Video frames are processed to detect signs and are never recorded or stored.';
     document.getElementById('start-camera-btn').textContent = 'Start Camera';
 
-    this.setStatus('off', 'Camera is off');
-    this.setStatusLine('Camera is off — start camera or preview a gesture below.');
+    this.setStatus('off', 'Camera off');
+    this.setStatusLine('Start the camera to recognize signs.');
     this.setRoiState('idle');
     this.setSegments(0, false);
   },
@@ -345,12 +323,12 @@ window.TransifySign = {
       try {
         if (!this.offscreenCanvas) {
           this.offscreenCanvas = document.createElement('canvas');
-          this.offscreenCanvas.width = 640;
-          this.offscreenCanvas.height = 480;
+          this.offscreenCanvas.width = 480;
+          this.offscreenCanvas.height = 360;
           this.offscreenCtx = this.offscreenCanvas.getContext('2d');
         }
-        this.offscreenCtx.drawImage(this.videoEl, 0, 0, 640, 480);
-        const image_b64 = this.offscreenCanvas.toDataURL('image/jpeg', 0.72);
+        this.offscreenCtx.drawImage(this.videoEl, 0, 0, 480, 360);
+        const image_b64 = this.offscreenCanvas.toDataURL('image/jpeg', 0.68);
         const roi = this.roiMode === 'full' ? [0, 0, 1, 1] : [0.1, 0.1, 0.9, 0.9];
 
         const data = await window.TransifyAPI.processSignFrame({
@@ -364,7 +342,7 @@ window.TransifySign = {
       } finally {
         this.isProcessing = false;
       }
-    }, 100);
+    }, 180);
   },
 
   isLettersTab() {
@@ -372,7 +350,23 @@ window.TransifySign = {
   },
 
   handleFrameResult(data) {
-    if (!data || !data.success) return;
+    if (!data) return;
+    if (data.rate_limited) {
+      this.setStatus('analyzing', 'Pausing briefly…');
+      this.setStatusLine('Rate limit reached — resuming shortly.');
+      return;
+    }
+    if (!data.success) return;
+
+    if (data.tracker_ready === false) {
+      this.lastStatus = 'ERROR';
+      this.setStatus('error', 'Tracker unavailable');
+      this.setRoiState('idle');
+      this.setSegments(0, false);
+      this.setStatusLine('Hand tracking model is unavailable on the server. Use the A–Z tab.');
+      return;
+    }
+
     if (data.hand_detected && Array.isArray(data.landmarks)) {
       this.lastLandmarks = data.landmarks;
       this.lastFingerStates = Array.isArray(data.finger_states) ? data.finger_states : null;
@@ -391,48 +385,43 @@ window.TransifySign = {
       } else {
         this.addToken(display);
       }
-    } else if (data.status === 'ANALYZING') {
-      const votes = data.votes || 2;
+    } else if (data.status === 'ANALYZING' || data.status === 'DEBOUNCING') {
+      let votes = Number(data.votes || 0);
+      let reqVotes = Number(data.required_votes || 3);
+      if (!votes && typeof data.consensus_progress === 'string' && data.consensus_progress.includes('/')) {
+        const parts = data.consensus_progress.split('/');
+        votes = parseInt(parts[0], 10) || 1;
+        reqVotes = parseInt(parts[1], 10) || 3;
+      }
+      if (!votes) votes = 2;
       this.lastStatus = 'ANALYZING';
-      this.setStatus('analyzing', 'Analyzing sign… hold steady');
+      this.setStatus('analyzing', 'Analyzing — hold steady');
       this.setRoiState('analyzing');
       this.setSegments(Math.min(2, votes), false);
-      this.setStatusLine(`Analyzing gesture… matching frame ${votes} of ${data.required_votes || 3}`);
-    } else if (data.hand_detected) {
-      this.lastStatus = 'READY';
-      this.setStatus('ready', 'Hand detected · Ready');
-      this.setRoiState('idle');
-      this.setSegments(1, false);
-      this.setStatusLine('Hand detected inside target box — form a gesture.');
-    } else {
+      this.setStatusLine(`Matching frame ${votes} of ${reqVotes}`);
+    } else if (data.status === 'OUT_OF_ROI') {
       this.lastStatus = 'IDLE';
-      this.setStatus('ready', data.offline ? 'Preview mode (no backend)' : 'Show your hand in the box');
+      this.setStatus('ready', 'Move hand inside guide');
       this.setRoiState('idle');
       this.setSegments(0, false);
+      this.setStatusLine('Move your hand inside the guide box.');
+    } else if (data.hand_detected) {
+      this.lastStatus = 'READY';
+      this.setStatus('ready', 'Hand detected');
+      this.setRoiState('idle');
+      this.setSegments(1, false);
+      this.setStatusLine('Hand detected — form a sign.');
+    } else {
+      this.lastStatus = 'IDLE';
+      this.setStatus('ready', data.offline ? 'Backend offline' : 'Show your hand');
+      this.setRoiState('idle');
+      this.setSegments(0, false);
+      if (data.offline) {
+        this.setStatusLine('Backend is offline or waking up. Use the A–Z tab meanwhile.');
+      } else {
+        this.setStatusLine('Hold your hand inside the guide box.');
+      }
     }
-  },
-
-  /* Simulated gesture confirmation for camera-free UI verification */
-  simulateGesture(gesture) {
-    this.activeGestureLabel = gesture.label;
-    document.querySelectorAll('.sign-sim-chip').forEach(btn => {
-      const active = btn.getAttribute('data-gesture') === gesture.label;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
-
-    const outWord = (this.lexicon === 'bdsl' && gesture.bn) ? gesture.bn : gesture.display;
-    this.setStatus('analyzing', 'Analyzing sign…');
-    this.setRoiState('analyzing');
-    this.setSegments(2, false);
-    this.setStatusLine(`Observing ${outWord}… frame 2 of 3`);
-
-    setTimeout(() => {
-      this.applyConfirmedWord(outWord, gesture.conf, gesture.gloss);
-      this.addToken(outWord);
-      if (this.isStreaming) this.holdResult(outWord);
-      window.TransifyUI.toast(`Confirmed "${outWord}" (${(gesture.conf * 100).toFixed(1)}%)`, 'success');
-    }, 260);
   },
 
   applyConfirmedWord(word, conf, gloss = '') {
@@ -636,7 +625,7 @@ window.TransifySign = {
     const bar = document.getElementById('sign-segments-bar');
     if (bar) bar.setAttribute('aria-valuenow', String(clamped));
     const badge = document.getElementById('consensus-badge');
-    if (badge) badge.textContent = `${clamped} / 3 FRAMES`;
+    if (badge) badge.textContent = `${clamped} of 3`;
     [1, 2, 3].forEach(i => {
       const seg = document.getElementById(`seg-${i}`);
       if (!seg) return;

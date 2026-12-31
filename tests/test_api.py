@@ -46,6 +46,7 @@ def test_health_and_models():
     mbody = ms.json()
     assert mbody["sign"]["hagrid_classes"] == 24
     assert mbody["sign"]["bdsl_classes"] >= 10
+    assert mbody["sign"]["mediapipe_ready"] is True
     assert mbody["braille"]["pipeline_ready"] is True
     assert mbody["braille"]["model_bundle"] is True
 

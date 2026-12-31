@@ -32,9 +32,8 @@ window.TransifyUI = {
     });
 
     if (announce) {
-      const labels = { light: 'Light theme', dark: 'Dark theme', hc: 'High-Contrast WCAG AAA theme' };
+      const labels = { light: 'Light theme', dark: 'Dark theme', hc: 'High contrast theme' };
       this.announce(`Switched to ${labels[valid]}`);
-      this.toast(`Theme: ${labels[valid]}`, 'info');
     }
   },
 

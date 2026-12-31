@@ -111,7 +111,7 @@ _ROUTE_LIMITS: Dict[str, int] = {
     "/api/braille/translate": 30,
     "/api/braille/iqa": 60,
     "/api/tts": 60,
-    "/api/sign/process_frame": 450,
+    "/api/sign/process_frame": 900,
 }
 _DEFAULT_API_LIMIT = 180
 
@@ -299,7 +299,8 @@ def models_status():
             "bdsl_classes": len(BDSL_CLASSES),
             "hagrid_model_loaded": bool(getattr(live_sign_processor.hagrid_recognizer, "model", None) is not None),
             "mediapipe_ready": bool(
-                getattr(live_sign_processor.hand_tracker, "detector", None) is not None
+                getattr(live_sign_processor.hand_tracker, "landmarker", None) is not None
+                or getattr(live_sign_processor.hand_tracker, "detector", None) is not None
                 or getattr(live_sign_processor.hand_tracker, "hands", None) is not None
             ),
         },

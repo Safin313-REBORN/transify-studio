@@ -8,19 +8,9 @@ document.addEventListener('DOMContentLoaded', () => {
   window.TransifySign.init();
   window.TransifyBraille.init();
 
-  // Update Left Rail engine status LED from live backend health probe
+  // Probe backend availability silently on load
   if (window.TransifyAPI && typeof window.TransifyAPI.probeBackend === 'function') {
-    window.TransifyAPI.probeBackend().then((online) => {
-      const led = document.getElementById('rail-status-led');
-      const wrap = document.getElementById('rail-status-wrap');
-      if (led) {
-        led.classList.toggle('is-online', Boolean(online));
-        led.classList.toggle('is-offline', !online);
-      }
-      if (wrap) {
-        wrap.setAttribute('data-tooltip', online ? 'Backend Online' : 'Preview / Standby');
-      }
-    }).catch(() => {});
+    window.TransifyAPI.probeBackend().catch(() => {});
   }
 
   window.TransifyUI.initRouter((route) => {

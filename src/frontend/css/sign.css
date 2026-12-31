@@ -7,7 +7,7 @@
 #view-sign.active {
   display: grid;
   grid-template-columns: minmax(0, 62%) minmax(432px, 38%);
-  height: 100vh;
+  height: calc(100vh - 56px);
   min-height: 0;
   overflow: hidden;
   background: var(--surface);
@@ -633,46 +633,15 @@
   gap: var(--sp-1);
 }
 
-/* Quick Gesture Matrix */
-.sign-quick-ref {
-  margin-top: auto;
-  padding-top: var(--sp-2);
-  border-top: var(--border-w) solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-}
-
-.sign-quick-chips {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-1);
-}
-
-.sign-sim-chip {
-  min-height: var(--touch-min);
-  padding: 0 var(--sp-1);
+.sign-guide-note {
+  margin: auto 0 0;
+  padding: 12px 14px;
+  background: var(--surface-well);
+  border: var(--border-w) solid var(--border);
   border-radius: var(--radius-control);
-  border: var(--border-w) solid var(--border-strong);
-  background: var(--surface);
-  box-shadow: var(--elevation-sm);
-  color: var(--ink);
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: background-color var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std), transform var(--dur-fast) var(--ease-std);
-}
-.sign-sim-chip:hover {
-  border-color: var(--accent);
-  background: var(--accent-tint);
-}
-.sign-sim-chip:active { transform: scale(0.98); }
-.sign-sim-chip.is-active {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
 }
 
 /* ---------- FINGERSPELLING (A–Z) KEYPAD ---------- */

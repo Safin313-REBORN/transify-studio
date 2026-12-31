@@ -23,7 +23,7 @@ window.TransifyAPI = {
     this.lastProbeAt = now;
     try {
       const controller = new AbortController();
-      const t = setTimeout(() => controller.abort(), 5000);
+      const t = setTimeout(() => controller.abort(), 12000);
       const res = await fetch(this.resolveUrl('/api/health'), { method: 'GET', signal: controller.signal });
       clearTimeout(t);
       const ct = res.headers.get('content-type') || '';
@@ -43,7 +43,11 @@ window.TransifyAPI = {
     if (!online) return null;
     try {
       const res = await fetch(this.resolveUrl(url), options);
+      if (res.status === 429) {
+        return { success: false, rate_limited: true };
+      }
       if (!res.ok) return null;
+      this.backendState = 'online';
       return await res.json();
     } catch (_) {
       return null;
