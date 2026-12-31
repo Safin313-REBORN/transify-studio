@@ -545,16 +545,16 @@ window.TransifySign = {
     const pts = this.lastLandmarks.map(p => [offX + (1 - p[0]) * drawW, offY + p[1] * drawH]);
     const states = this.lastFingerStates || [true, true, true, true, true];
 
-    const activeColor = confirmed ? '#10B981' : '#EAB308';
-    const foldedColor = 'rgba(142, 150, 163, 0.50)';
-    const palmColor = confirmed ? 'rgba(16, 185, 129, 0.90)' : 'rgba(10, 108, 80, 0.92)';
+    const activeColor = confirmed ? '#10B981' : '#3B82F6';
+    const foldedColor = 'rgba(148, 163, 184, 0.50)';
+    const palmColor = confirmed ? 'rgba(16, 185, 129, 0.90)' : 'rgba(59, 130, 246, 0.88)';
 
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
     // Translucent palm triangle
-    ctx.fillStyle = confirmed ? 'rgba(16, 185, 129, 0.14)' : 'rgba(10, 108, 80, 0.14)';
+    ctx.fillStyle = confirmed ? 'rgba(16, 185, 129, 0.14)' : 'rgba(59, 130, 246, 0.14)';
     ctx.beginPath();
     ctx.moveTo(pts[0][0], pts[0][1]);
     ctx.lineTo(pts[5][0], pts[5][1]);

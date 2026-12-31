@@ -3,11 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Transify — Tactile Assistive Instrument</title>
-  <meta name="description" content="Industrial tactile assistive instrument for real-time Hand Gesture (ASL &amp; BdSL) recognition and Optical Braille scanning, Text-to-Braille encoding, and Bharati Braille reference.">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='0' y='0' width='28' height='28' rx='6' fill='%230A6C50'/%3E%3Ccircle cx='10' cy='8' r='2' fill='%23FFFFFF'/%3E%3Ccircle cx='18' cy='8' r='2' fill='%23E5B95C'/%3E%3Ccircle cx='10' cy='14' r='2' fill='%23FFFFFF'/%3E%3Ccircle cx='18' cy='14' r='2' fill='%23FFFFFF' opacity='0.35'/%3E%3Ccircle cx='10' cy='20' r='2' fill='%23E5B95C'/%3E%3Ccircle cx='18' cy='20' r='2' fill='%23FFFFFF'/%3E%3C/svg%3E">
+  <title>Transify — Sign Language &amp; Braille Platform</title>
+  <meta name="description" content="Official assistive technology platform for real-time Hand Gesture (ASL &amp; BdSL) translation and Optical Braille scanning, Text-to-Braille encoding, and Bharati Braille reference.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='0' y='0' width='28' height='28' rx='6' fill='%231D4ED8'/%3E%3Ccircle cx='10' cy='8' r='2' fill='%23FFFFFF'/%3E%3Ccircle cx='18' cy='8' r='2' fill='%23FFFFFF' opacity='0.35'/%3E%3Ccircle cx='10' cy='14' r='2' fill='%23FFFFFF'/%3E%3Ccircle cx='18' cy='14' r='2' fill='%23FFFFFF'/%3E%3Ccircle cx='10' cy='20' r='2' fill='%23FFFFFF' opacity='0.35'/%3E%3Ccircle cx='18' cy='20' r='2' fill='%23FFFFFF'/%3E%3C/svg%3E">
 
-  <!-- Editorial + Technical Typography: Instrument Sans & JetBrains Mono -->
   <link rel="preconnect" href="https://transify-studio-api.onrender.com" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,26 +24,26 @@
   <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
   <!-- =====================================================================
-       LEFT VERTICAL INSTRUMENT RAIL (68px Desktop / Bottom Bar Mobile)
+       LEFT VERTICAL NAVIGATION RAIL (68px Desktop / 64px Bottom Bar Mobile)
        ===================================================================== -->
-  <aside class="instrument-rail" aria-label="Primary instrument navigation">
+  <aside class="instrument-rail" aria-label="Primary navigation">
     <div class="rail-top">
       <a href="#home" class="brand rail-tip" id="nav-brand" data-tooltip="Transify Home" aria-label="Transify Home">
         <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true">
           <rect x="1" y="1" width="34" height="34" rx="6" fill="var(--accent)"/>
-          <circle cx="12.5" cy="10.5" r="2.6" fill="var(--accent-ink)"/>
-          <circle cx="23.5" cy="10.5" r="2.6" fill="var(--brass)"/>
-          <circle cx="12.5" cy="18" r="2.6" fill="var(--accent-ink)"/>
-          <circle cx="23.5" cy="18" r="2.6" fill="var(--accent-ink)" opacity="0.32"/>
-          <circle cx="12.5" cy="25.5" r="2.6" fill="var(--brass)"/>
-          <circle cx="23.5" cy="25.5" r="2.6" fill="var(--accent-ink)"/>
+          <circle cx="12.5" cy="10.5" r="2.5" fill="var(--accent-ink)"/>
+          <circle cx="23.5" cy="10.5" r="2.5" fill="var(--accent-ink)" opacity="0.35"/>
+          <circle cx="12.5" cy="18" r="2.5" fill="var(--accent-ink)"/>
+          <circle cx="23.5" cy="18" r="2.5" fill="var(--accent-ink)"/>
+          <circle cx="12.5" cy="25.5" r="2.5" fill="var(--accent-ink)" opacity="0.35"/>
+          <circle cx="23.5" cy="25.5" r="2.5" fill="var(--accent-ink)"/>
         </svg>
       </a>
     </div>
 
-    <nav class="nav-primary" id="nav-primary" aria-label="Instrument modules">
+    <nav class="nav-primary" id="nav-primary" aria-label="Platform modules">
       <a href="#home" class="nav-link rail-tip active" data-route="home" id="nav-link-home" data-tooltip="Overview" aria-label="Overview">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="3" width="7" height="7" rx="1"/>
           <rect x="14" y="3" width="7" height="7" rx="1"/>
           <rect x="3" y="14" width="7" height="7" rx="1"/>
@@ -53,7 +52,7 @@
         <span class="nav-link-lbl">Home</span>
       </a>
       <a href="#sign" class="nav-link rail-tip" data-route="sign" id="nav-link-sign" data-tooltip="Hand Gestures" aria-label="Hand Gestures">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M18 11V6a2 2 0 0 0-4 0v5"/>
           <path d="M14 10V4a2 2 0 0 0-4 0v6"/>
           <path d="M10 10.5V6a2 2 0 0 0-4 0v8"/>
@@ -62,7 +61,7 @@
         <span class="nav-link-lbl">Sign</span>
       </a>
       <a href="#braille" class="nav-link rail-tip" data-route="braille" id="nav-link-braille" data-tooltip="Braille Studio" aria-label="Braille Studio">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="8" cy="6" r="1.8" fill="currentColor"/>
           <circle cx="16" cy="6" r="1.8"/>
           <circle cx="8" cy="12" r="1.8" fill="currentColor"/>
@@ -75,26 +74,26 @@
     </nav>
 
     <div class="rail-bottom">
-      <div class="theme-switcher" role="group" aria-label="Display theme mode">
-        <button type="button" class="theme-btn rail-tip" data-theme-set="light" data-tooltip="Light Alabaster" aria-pressed="true" aria-label="Light Alabaster theme">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <div class="theme-switcher" role="group" aria-label="Display theme">
+        <button type="button" class="theme-btn rail-tip" data-theme-set="light" data-tooltip="Light mode" aria-pressed="true" aria-label="Light mode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4"/>
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
           </svg>
         </button>
-        <button type="button" class="theme-btn rail-tip" data-theme-set="dark" data-tooltip="Matte Carbon" aria-pressed="false" aria-label="Matte Carbon dark theme">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button type="button" class="theme-btn rail-tip" data-theme-set="dark" data-tooltip="Dark mode" aria-pressed="false" aria-label="Dark mode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
           </svg>
         </button>
-        <button type="button" class="theme-btn rail-tip" data-theme-set="hc" data-tooltip="High-Contrast AAA" aria-pressed="false" aria-label="High-Contrast WCAG AAA theme">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button type="button" class="theme-btn rail-tip" data-theme-set="hc" data-tooltip="High contrast" aria-pressed="false" aria-label="High contrast mode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="9"/>
             <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>
           </svg>
         </button>
       </div>
-      <span class="rail-status-wrap rail-tip" id="rail-status-wrap" data-tooltip="Engine Status">
+      <span class="rail-status-wrap rail-tip" id="rail-status-wrap" data-tooltip="Service status">
         <span class="rail-status-led" id="rail-status-led" aria-label="System status"></span>
       </span>
     </div>
@@ -102,29 +101,29 @@
 
   <main id="main-content">
     <!-- ===================================================================
-         VIEW 0: EDITORIAL SPLIT-FOLIO HOME (42% / 58%)
+         VIEW 0: OVERVIEW
          =================================================================== -->
     <section id="view-home" class="page-view active" aria-label="Transify Overview">
       <div class="folio-left">
         <div class="folio-top">
-          <span class="folio-tag">TRANSIFY ASSISTIVE INSTRUMENT • V2.0</span>
-          <span class="folio-engine-pill"><i aria-hidden="true"></i>Optical Engine • Active</span>
+          <span class="folio-tag">TRANSIFY ASSISTIVE PLATFORM · V2.0</span>
+          <span class="folio-engine-pill"><i aria-hidden="true"></i>System Ready</span>
         </div>
 
         <div class="folio-center">
-          <h1 class="folio-h1">Precision translation for Sign &amp; Braille.</h1>
-          <p class="folio-lead">An industrial-grade optical instrument for local-first sign language interpretation and embossed Braille document decoding. Built for clarity, tactile feedback, and zero surveillance.</p>
+          <h1 class="folio-h1">Sign Language &amp; Braille Translation</h1>
+          <p class="folio-lead">Local-first translation tools for ASL and BdSL sign language recognition, optical Braille document decoding, and UEB or Bharati text encoding. Camera frames are never recorded or stored.</p>
           <div class="folio-caps" aria-label="Supported standards">
             <span>ASL / BdSL</span>
-            <span class="folio-caps-sep">•</span>
-            <span>UEB G1 &amp; G2</span>
-            <span class="folio-caps-sep">•</span>
+            <span class="folio-caps-sep">/</span>
+            <span>UEB Grade 1 &amp; 2</span>
+            <span class="folio-caps-sep">/</span>
             <span class="bn">Bharati বাংলা</span>
           </div>
         </div>
 
-        <div style="display:flex; flex-direction:column; gap:16px;">
-          <div class="folio-specs" aria-label="Instrument specifications">
+        <div class="folio-bottom">
+          <div class="folio-specs" aria-label="Platform specifications">
             <div class="folio-spec-cell">
               <span class="folio-spec-val">21-pt</span>
               <span class="folio-spec-lbl">Hand Landmarks</span>
@@ -135,7 +134,7 @@
             </div>
             <div class="folio-spec-cell">
               <span class="folio-spec-val">6-dot</span>
-              <span class="folio-spec-lbl">Tactile Matrix</span>
+              <span class="folio-spec-lbl">Braille Cell</span>
             </div>
             <div class="folio-spec-cell">
               <span class="folio-spec-val">AAA</span>
@@ -143,17 +142,17 @@
             </div>
           </div>
           <div class="folio-colophon">
-            <span>LOCAL-FIRST PROCESSING</span>
+            <span>LOCAL PROCESSING</span>
             <span>ZERO VIDEO STORAGE</span>
           </div>
         </div>
       </div>
 
       <div class="folio-right">
-        <!-- Instrument Plate 01: Optical Sign -->
+        <!-- Module 01: Hand Gesture Translator -->
         <article class="inst-plate">
           <div class="inst-plate-head">
-            <span class="micro-label">Plate 01 • Optical Sign Translator</span>
+            <span class="micro-label">Module 01 · Hand Gesture Translator</span>
             <span class="inst-plate-code">ASL / BdSL</span>
           </div>
           <div class="inst-plate-grid">
@@ -199,12 +198,12 @@
                   <circle class="h-tip" cx="28" cy="30" r="2.4"/>
                 </svg>
               </div>
-              <div class="optic-readout"><i aria-hidden="true"></i>HELLO • 98.7%</div>
+              <div class="optic-readout"><i aria-hidden="true"></i>HELLO · 98.7%</div>
             </div>
             <div class="inst-plate-body">
               <div>
-                <h2 class="inst-plate-title">Optical Sign Plate</h2>
-                <p class="inst-plate-desc">Real-time optical viewfinder with 21-point hand landmark tracking, 3-frame consensus locking, tactile A–Z fingerspelling keypad, and sentence transcript smoothing.</p>
+                <h2 class="inst-plate-title">Hand Gesture Translator</h2>
+                <p class="inst-plate-desc">Real-time webcam recognition with 21-point hand tracking, 3-frame confirmation hold, A–Z fingerspelling keypad, and sentence transcript smoothing.</p>
               </div>
               <div class="inst-plate-badges">
                 <span class="badge badge-accent">ASL</span>
@@ -214,22 +213,22 @@
               </div>
               <div class="inst-plate-foot">
                 <span class="micro-label">/api/sign/*</span>
-                <a href="#sign" class="btn btn-primary" id="home-open-sign">Launch Sign Translator →</a>
+                <a href="#sign" class="btn btn-primary" id="home-open-sign">Open Sign Translator</a>
               </div>
             </div>
           </div>
         </article>
 
-        <!-- Instrument Plate 02: Tactile Braille -->
+        <!-- Module 02: Braille Studio -->
         <article class="inst-plate">
           <div class="inst-plate-head">
-            <span class="micro-label">Plate 02 • Tactile Braille Studio</span>
+            <span class="micro-label">Module 02 · Braille Studio</span>
             <span class="inst-plate-code">UEB / BHARATI</span>
           </div>
           <div class="inst-plate-grid">
             <div class="plate-preview-braille">
               <div class="mini-braille-wrap">
-                <div class="mini-braille-grid" role="group" aria-label="Interactive 6-dot Braille slate">
+                <div class="mini-braille-grid" role="group" aria-label="Interactive 6-dot Braille cell">
                   <button type="button" class="mini-dot active" data-mini-dot="1" aria-label="Dot 1" aria-pressed="true">1</button>
                   <button type="button" class="mini-dot" data-mini-dot="4" aria-label="Dot 4" aria-pressed="false">4</button>
                   <button type="button" class="mini-dot" data-mini-dot="2" aria-label="Dot 2" aria-pressed="false">2</button>
@@ -243,22 +242,22 @@
                   <span class="mini-braille-unicode" id="home-mini-unicode">⠁ · U+2801</span>
                 </div>
               </div>
-              <span class="mini-braille-caption">Toggle pins to decode live</span>
+              <span class="mini-braille-caption">Select dots to decode live</span>
             </div>
             <div class="inst-plate-body">
               <div>
-                <h2 class="inst-plate-title">Tactile Braille Plate</h2>
-                <p class="inst-plate-desc">Optical Braille scanner with pre-flight IQA telemetry, 4 embossed calibration plates, machined 6-dot slate explorer, bilingual generator, and 6-column reference.</p>
+                <h2 class="inst-plate-title">Braille Studio</h2>
+                <p class="inst-plate-desc">Optical Braille OCR with pre-flight quality checks, four reference plates, interactive 6-dot cell explorer, bilingual encoder, and reference tables.</p>
               </div>
               <div class="inst-plate-badges">
                 <span class="badge badge-accent">Optical OCR</span>
-                <span class="badge badge-brass">Text to Braille</span>
+                <span class="badge">Text to Braille</span>
                 <span class="badge bn">বাংলা Bharati</span>
                 <span class="badge">TXT / BRF</span>
               </div>
               <div class="inst-plate-foot">
                 <span class="micro-label">/api/braille/*</span>
-                <a href="#braille" class="btn btn-primary" id="home-open-braille">Launch Braille Studio →</a>
+                <a href="#braille" class="btn btn-primary" id="home-open-braille">Open Braille Studio</a>
               </div>
             </div>
           </div>
@@ -267,10 +266,9 @@
     </section>
 
     <!-- ===================================================================
-         VIEW 1: HAND GESTURE TRANSLATOR (OPTICAL VIEWFINDER WORKSPACE)
+         VIEW 1: HAND GESTURE TRANSLATOR
          =================================================================== -->
     <section id="view-sign" class="page-view" aria-label="Hand Gesture Translator">
-      <!-- LEFT: OPTICAL VIEWFINDER STAGE (62%) -->
       <div class="sign-stage" id="sign-stage">
         <header class="sign-toolbar">
           <div class="sign-toolbar-left">
@@ -286,15 +284,15 @@
 
           <div class="sign-toolbar-right">
             <button type="button" class="tb-btn" id="roi-toggle-btn" aria-pressed="false" aria-label="Toggle Center or Full ROI">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
               <span class="tb-btn-label" id="roi-toggle-label">Center ROI</span>
             </button>
-            <button type="button" class="tb-btn" id="fullscreen-btn" aria-pressed="false" aria-label="Toggle fullscreen stage">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            <button type="button" class="tb-btn" id="fullscreen-btn" aria-pressed="false" aria-label="Toggle fullscreen">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
               <span class="tb-btn-label" id="fullscreen-btn-label">Fullscreen</span>
             </button>
             <button type="button" class="tb-btn tb-btn-stop" id="stop-camera-btn" style="display: none;">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/></svg>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/></svg>
               <span>Stop Camera</span>
             </button>
           </div>
@@ -319,22 +317,22 @@
 
           <div class="sign-next-move-overlay" id="sign-next-move-overlay" role="status" aria-live="polite">
             <span class="sign-next-move-label" id="sign-next-move-label">LOCKED: —</span>
-            <button type="button" class="btn btn-next-move" id="btn-next-move">Next Move →</button>
+            <button type="button" class="btn btn-next-move" id="btn-next-move">Next Move</button>
           </div>
 
           <div class="camera-overlay" id="camera-overlay">
             <div class="camera-notice-box">
               <div class="camera-notice-head" id="camera-overlay-icon">
-                <span>OPTICAL INPUT • STANDBY</span>
+                <span>CAMERA INPUT · STANDBY</span>
                 <span>21-PT</span>
               </div>
               <div class="camera-notice-body">
-                <span class="camera-privacy-line"><i aria-hidden="true"></i>Local frame processing • Video is never stored</span>
+                <span class="camera-privacy-line"><i aria-hidden="true"></i>Local frame processing · Video is never stored</span>
                 <h2 class="camera-notice-title" id="camera-overlay-title">Camera Input Inactive</h2>
-                <p class="camera-notice-text" id="camera-overlay-body">Engage the optical feed to track 21-point hand landmarks in real time, or select a test gesture in the inspector.</p>
+                <p class="camera-notice-text" id="camera-overlay-body">Start the camera to detect 21-point hand landmarks in real time, or select a sample gesture in the right panel.</p>
                 <div class="camera-notice-actions">
                   <button type="button" class="btn btn-monitor-primary" id="start-camera-btn">Start Camera</button>
-                  <span class="camera-notice-hint">Center hand inside reticle</span>
+                  <span class="camera-notice-hint">Position hand inside guide box</span>
                 </div>
               </div>
             </div>
@@ -342,15 +340,13 @@
         </div>
       </div>
 
-      <!-- RIGHT: DIAGNOSTIC INSPECTOR (38%, 3 TIGHT ZONES) -->
-      <aside class="sign-sidebar" aria-label="Diagnostic recognition inspector">
+      <aside class="sign-sidebar" aria-label="Recognition output and transcript">
         <div class="sign-mode-tabs" role="tablist" aria-label="Recognition mode">
           <button type="button" class="sign-mode-tab active" role="tab" id="tab-sign-words" aria-selected="true" aria-controls="pane-sign-words">Live Sign</button>
           <button type="button" class="sign-mode-tab" role="tab" id="tab-sign-letters" aria-selected="false" aria-controls="pane-sign-letters">Fingerspelling (A–Z)</button>
         </div>
 
         <div class="sign-tab-body">
-          <!-- Live Sign Zone -->
           <div class="sign-panel-pane active" id="pane-sign-words" role="tabpanel" aria-labelledby="tab-sign-words">
             <div class="section-head-row">
               <span class="micro-label">Live Recognition</span>
@@ -363,13 +359,13 @@
                 <div class="seg" id="seg-2"><i></i></div>
                 <div class="seg" id="seg-3"><i></i></div>
               </div>
-              <div class="pred-status-line" id="pred-status-line">STATUS: STANDBY • START CAMERA OR SELECT TEST INPUT</div>
+              <div class="pred-status-line" id="pred-status-line">STATUS: STANDBY · START CAMERA OR SELECT TEST INPUT</div>
             </div>
 
             <div class="result-row" aria-live="polite">
               <div class="pred-word-wrap">
                 <div class="pred-word-display" id="pred-word-display">—</div>
-                <div class="pred-meta-line" id="pred-meta-line">LEXICON: ASL • AWAITING INPUT</div>
+                <div class="pred-meta-line" id="pred-meta-line">LEXICON: ASL · AWAITING INPUT</div>
               </div>
               <div class="ring-wrap" aria-label="Confidence meter">
                 <svg viewBox="0 0 92 92" aria-hidden="true">
@@ -385,7 +381,7 @@
 
             <div class="sign-actions-row">
               <button type="button" class="btn btn-primary" id="speak-word-btn" disabled>
-                <svg class="btn-speak-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                <svg class="btn-speak-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                 <span class="btn-eq" aria-hidden="true"><i></i><i></i><i></i></span>
                 <span id="speak-word-label">Speak Word</span>
               </button>
@@ -393,12 +389,11 @@
             </div>
 
             <div class="sign-quick-ref">
-              <span class="micro-label">Quick Gesture Input (No Camera)</span>
+              <span class="micro-label">Sample Gesture Input</span>
               <div class="sign-quick-chips" id="sign-quick-chips"></div>
             </div>
           </div>
 
-          <!-- Letters (A–Z) Mechanical Keypad -->
           <div class="sign-panel-pane" id="pane-sign-letters" role="tabpanel" aria-labelledby="tab-sign-letters">
             <div class="spell-header">
               <div class="spell-readout">
@@ -419,7 +414,6 @@
           </div>
         </div>
 
-        <!-- Pinned Transcript Dock (#EFECE4 well) -->
         <div class="sentence-dock">
           <div class="sentence-dock-head">
             <span class="micro-label">Sentence Transcript</span>
@@ -437,7 +431,7 @@
 
           <div class="sentence-btn-row">
             <button type="button" class="btn btn-primary" id="speak-sentence-btn">
-              <svg class="btn-speak-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <svg class="btn-speak-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
               <span class="btn-eq" aria-hidden="true"><i></i><i></i><i></i></span>
               <span>Speak Sentence</span>
             </button>
@@ -449,57 +443,44 @@
     </section>
 
     <!-- ===================================================================
-         VIEW 2: BRAILLE STUDIO (MACHINED TACTILE WORKSPACE)
+         VIEW 2: BRAILLE STUDIO
          =================================================================== -->
     <section id="view-braille" class="page-view" aria-label="Braille Studio">
       <div class="braille-subbar">
         <div class="braille-subbar-inner">
           <div class="braille-mode-tabs" role="tablist" aria-label="Braille studio mode">
-            <button type="button" class="braille-mode-tab active" role="tab" id="braille-tab-scan" data-mode="scan" aria-selected="true" aria-controls="braille-pane-scan">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3M9 12h6M12 9v6"/></svg>
-              <span>Optical Scanner</span>
-            </button>
-            <button type="button" class="braille-mode-tab" role="tab" id="braille-tab-generator" data-mode="generator" aria-selected="false" aria-controls="braille-pane-generator">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M14 4l6 6-10 10H4v-6L14 4z"/></svg>
-              <span>Text to Braille</span>
-            </button>
-            <button type="button" class="braille-mode-tab" role="tab" id="braille-tab-reference" data-mode="reference" aria-selected="false" aria-controls="braille-pane-reference">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-              <span>Alphabet &amp; Reference</span>
-            </button>
+            <button type="button" class="braille-mode-tab active" role="tab" id="braille-tab-scan" data-mode="scan" aria-selected="true" aria-controls="braille-pane-scan">Optical Scanner</button>
+            <button type="button" class="braille-mode-tab" role="tab" id="braille-tab-generator" data-mode="generator" aria-selected="false" aria-controls="braille-pane-generator">Text to Braille</button>
+            <button type="button" class="braille-mode-tab" role="tab" id="braille-tab-reference" data-mode="reference" aria-selected="false" aria-controls="braille-pane-reference">Alphabet &amp; Reference</button>
           </div>
           <div class="braille-subbar-meta">
             <span>MODULE 02</span>
-            <span>•</span>
+            <span>·</span>
             <span>UEB &amp; BHARATI</span>
           </div>
         </div>
       </div>
 
       <div class="braille-shell">
-        <!-- SUB-MODE 1: OPTICAL SCANNER -->
         <div class="braille-subpane active" id="braille-pane-scan" role="tabpanel" aria-labelledby="braille-tab-scan">
           <div class="samples-strip">
             <div class="samples-strip-head">
-              <span class="micro-label">4-Sample Quick-Test Strip</span>
-              <span class="micro-label">Click plate to load into acquisition buffer</span>
+              <span class="micro-label">Reference Sample Plates</span>
+              <span class="micro-label">Select a plate to load</span>
             </div>
             <div class="samples-grid" id="braille-samples-grid"></div>
           </div>
 
           <div class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Acquisition &amp; Image Quality Assessment (IQA)</h2>
+              <h2 class="panel-title">Image Acquisition &amp; Quality Assessment</h2>
               <span class="badge mono">JPEG / PNG / WEBP</span>
             </div>
             <div class="panel-body">
               <div class="dropzone" id="braille-dropzone" role="button" tabindex="0" aria-label="Drop Braille image or browse files">
                 <div class="dropzone-info">
-                  <svg class="dropzone-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-                  <div>
-                    <h3 class="dropzone-title" id="dropzone-title">Drop embossed Braille image or browse</h3>
-                    <p class="dropzone-sub">Raking directional light recommended for optimal dot-shadow contrast.</p>
-                  </div>
+                  <h3 class="dropzone-title" id="dropzone-title">Drop embossed Braille image or select a file</h3>
+                  <p class="dropzone-sub">Even directional lighting improves 6-dot OCR accuracy.</p>
                 </div>
 
                 <div class="dropzone-preview-row" id="dropzone-preview-row">
@@ -513,12 +494,12 @@
 
                 <div class="dropzone-actions">
                   <button type="button" class="btn btn-secondary" id="browse-file-btn">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                    <span>Browse</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                    <span>Browse File</span>
                   </button>
                   <button type="button" class="btn btn-secondary" id="open-braille-camera-btn">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                    <span>Snap with Camera</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    <span>Use Camera</span>
                   </button>
                 </div>
 
@@ -560,15 +541,14 @@
           </div>
 
           <div class="diagnostic-grid">
-            <!-- Left: Machined 6-Dot Tactile Slate -->
             <div class="panel" id="braille-explorer-card">
               <div class="panel-head">
-                <h2 class="panel-title">Machined 6-Dot Tactile Slate</h2>
-                <span class="badge badge-brass mono">2×3 PINS</span>
+                <h2 class="panel-title">6-Dot Braille Cell Explorer</h2>
+                <span class="badge mono">2×3 CELL</span>
               </div>
               <div class="panel-body" style="flex: 1;">
                 <div class="cell-stage">
-                  <div class="braille-dot-grid" role="group" aria-label="Interactive 6-dot tactile Braille slate">
+                  <div class="braille-dot-grid" role="group" aria-label="Interactive 6-dot Braille cell">
                     <button type="button" class="dot-btn" data-dot="1" aria-label="Dot 1" aria-pressed="false">1</button>
                     <button type="button" class="dot-btn" data-dot="4" aria-label="Dot 4" aria-pressed="false">4</button>
                     <button type="button" class="dot-btn" data-dot="2" aria-label="Dot 2" aria-pressed="false">2</button>
@@ -602,7 +582,7 @@
                 <div class="cell-explorer-actions">
                   <button type="button" class="btn btn-subtle" id="explorer-clear-btn">Clear</button>
                   <button type="button" class="btn btn-primary" id="explorer-pronounce-btn">
-                    <svg class="btn-speak-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                    <svg class="btn-speak-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                     <span class="btn-eq" aria-hidden="true"><i></i><i></i><i></i></span>
                     <span>Pronounce</span>
                   </button>
@@ -612,7 +592,6 @@
               </div>
             </div>
 
-            <!-- Right: Translation Report -->
             <div class="panel">
               <div class="panel-head">
                 <h2 class="panel-title">Translation Report</h2>
@@ -621,7 +600,7 @@
                 </div>
               </div>
               <div class="panel-body" style="flex: 1;">
-                <div class="output-box is-placeholder" id="braille-text-output" aria-live="polite">Load a calibration plate or upload an image above to generate a translation report.</div>
+                <div class="output-box is-placeholder" id="braille-text-output" aria-live="polite">Load a sample plate or upload an image above to generate a translation report.</div>
 
                 <div class="raw-unicode-box" id="braille-raw-unicode-box">
                   <span class="micro-label">Raw Unicode Braille</span>
@@ -640,7 +619,7 @@
 
                 <div class="output-actions-row">
                   <button type="button" class="btn btn-primary" id="braille-speak-btn" disabled>
-                    <svg class="btn-speak-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                    <svg class="btn-speak-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                     <span class="btn-eq" aria-hidden="true"><i></i><i></i><i></i></span>
                     <span>Speak Aloud</span>
                   </button>
@@ -654,7 +633,6 @@
           </div>
         </div>
 
-        <!-- SUB-MODE 2: TEXT TO BRAILLE -->
         <div class="braille-subpane" id="braille-pane-generator" role="tabpanel" aria-labelledby="braille-tab-generator">
           <div class="samples-strip">
             <span class="micro-label">Bilingual Input Presets</span>
@@ -685,15 +663,15 @@
                 <div class="unicode-hero-box" id="gen-unicode-box" aria-live="polite">⠀</div>
 
                 <div class="cells-strip-wrap">
-                  <span class="micro-label">Embossed Cell Strip • Click cell to sync to 6-Dot Slate</span>
-                  <div class="cells-strip" id="gen-cells-strip" role="region" aria-label="Encoded tactile Braille cells"></div>
+                  <span class="micro-label">Encoded Cell Strip · Select cell to inspect in explorer</span>
+                  <div class="cells-strip" id="gen-cells-strip" role="region" aria-label="Encoded Braille cells"></div>
                 </div>
 
                 <div class="formula-box" id="gen-formula-box"><strong>DOT FORMULA:</strong> <span id="gen-formula-text">None</span></div>
 
                 <div class="output-actions-row">
                   <button type="button" class="btn btn-primary" id="gen-speak-btn">
-                    <svg class="btn-speak-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                    <svg class="btn-speak-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                     <span class="btn-eq" aria-hidden="true"><i></i><i></i><i></i></span>
                     <span>Speak Text</span>
                   </button>
@@ -706,7 +684,6 @@
           </div>
         </div>
 
-        <!-- SUB-MODE 3: ALPHABET & REFERENCE (6-COLUMN GRID) -->
         <div class="braille-subpane" id="braille-pane-reference" role="tabpanel" aria-labelledby="braille-tab-reference">
           <div class="panel">
             <div class="panel-head">
@@ -729,17 +706,17 @@
   </main>
 
   <!-- =====================================================================
-       MODAL: DARK LEICA BRAILLE CAMERA VIEWFINDER
+       MODAL: BRAILLE CAMERA CAPTURE
        ===================================================================== -->
   <div id="braille-camera-modal" class="camera-modal" role="dialog" aria-modal="true" aria-labelledby="braille-cam-title" aria-hidden="true">
     <div class="camera-dialog">
       <div class="camera-dialog-head">
         <h3 class="camera-dialog-title" id="braille-cam-title">
           <span class="rec-dot" aria-hidden="true"></span>
-          Braille Optical Viewfinder
+          Braille Camera Viewfinder
         </h3>
         <button type="button" class="tb-btn" id="close-braille-camera-btn" aria-label="Close camera modal">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <div class="camera-viewport">
@@ -755,11 +732,11 @@
               <i></i><i></i><i></i><i></i><i></i><i></i>
             </div>
           </div>
-          <div class="vf-hint">Align embossed cells inside reticle under directional light.</div>
+          <div class="vf-hint">Align embossed cells inside the guide frame under directional light.</div>
         </div>
         <div class="camera-error-msg" id="braille-camera-error">
           <strong style="font-size: 15px;">Camera Unavailable or Permission Denied</strong>
-          <span style="font-size: 12.5px; color: #8E96A3;" id="braille-camera-error-text">Allow camera permission in browser settings or select a local image.</span>
+          <span style="font-size: 13px; color: #94A3B8;" id="braille-camera-error-text">Allow camera permission in browser settings or select a local image.</span>
           <button type="button" class="btn btn-secondary" id="braille-camera-retry-btn">Try Again</button>
         </div>
       </div>
