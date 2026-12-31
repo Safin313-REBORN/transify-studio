@@ -947,6 +947,12 @@
   .ref-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
+@media (max-width: 820px) {
+  .braille-subbar {
+    position: static;
+  }
+}
+
 @media (max-width: 720px) {
   .braille-subbar-inner { padding: 0 var(--sp-1); }
   .braille-subbar-meta { display: none; }
