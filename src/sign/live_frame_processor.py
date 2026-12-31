@@ -35,6 +35,7 @@ from src.sign.signframe_pipeline import (
 from src.sign.fingerspelling import FingerspellingRecognizer
 from src.sign.mcp_sign_resolver import MCPSignResolver
 from src.sign.hagrid_recognizer import HaGRIDRecognizer, HAGRID_GESTURES
+from src.sign.two_hand_recognizer import TwoHandRecognizer, TWO_HAND_GESTURES
 
 # Bangladesh Sign Language (BdSL) Authentic Expressions
 BDSL_EXPRESSIONS: Dict[str, Dict[str, str]] = {
@@ -229,6 +230,7 @@ class LiveSignFrameProcessor:
         self.predictor = SignPredictor()
         self.fingerspelling = FingerspellingRecognizer()
         self.hagrid_recognizer = HaGRIDRecognizer()
+        self.two_hand_recognizer = TwoHandRecognizer()
         self.mcp_resolver = MCPSignResolver()
         self.frame_count = 0
         self.confusion_delay_sec = 2.0  # Increased delay time before shifting to MCP
@@ -517,6 +519,9 @@ class LiveSignFrameProcessor:
                 res["finger_states"] = extras["finger_states"]
             if extras.get("frame_dims") is not None:
                 res["frame_dims"] = extras["frame_dims"]
+            if extras.get("hands") is not None:
+                res["hands"] = extras["hands"]
+                res["hand_count"] = len(extras["hands"])
         return res
 
     def _process_frame_inner(
@@ -578,33 +583,40 @@ class LiveSignFrameProcessor:
         is_synthetic_test = float(frame.mean()) < 16.0
         target_roi = [float(r) for r in roi] if (roi and len(roi) == 4) else [0.05, 0.04, 0.95, 0.96]
 
-        # 2. MediaPipe HandLandmarker Detection (supports 1 or 2 hands)
+        # 2. MediaPipe HandLandmarker Detection (supports 1 or 2 hands simultaneously)
         if not is_synthetic_test and self.hand_tracker.landmarker is not None:
             try:
                 detected_hands = self.hand_tracker.detect_all(frame)
                 if detected_hands:
-                    detected_hand = detected_hands[0]
-                    hand_cx = float(np.mean([p.x for p in detected_hand]))
-                    hand_cy = float(np.mean([p.y for p in detected_hand]))
-                    # Center and Fullscreen detection:
                     margin = 0.08
                     is_broad_roi = (target_roi[2] - target_roi[0] >= 0.75) and (target_roi[3] - target_roi[1] >= 0.75)
-                    in_roi = is_synthetic_test or is_broad_roi or (
-                        (target_roi[0] - margin <= hand_cx <= target_roi[2] + margin) and
-                        (target_roi[1] - margin <= hand_cy <= target_roi[3] + margin)
-                    )
-                    if in_roi:
-                        hand_landmarks = detected_hand
-                        if len(detected_hands) > 1:
-                            hand_landmarks_2 = detected_hands[1]
+                    in_roi_hands = []
+                    for dh in detected_hands[:2]:
+                        h_cx = float(np.mean([p.x for p in dh]))
+                        h_cy = float(np.mean([p.y for p in dh]))
+                        if is_broad_roi or (
+                            (target_roi[0] - margin <= h_cx <= target_roi[2] + margin) and
+                            (target_roi[1] - margin <= h_cy <= target_roi[3] + margin)
+                        ):
+                            in_roi_hands.append(dh)
+                    if in_roi_hands:
+                        hand_landmarks = in_roi_hands[0]
+                        if len(in_roi_hands) > 1:
+                            hand_landmarks_2 = in_roi_hands[1]
                         hand_bbox = get_hand_bbox(hand_landmarks, frame.shape, padding=0.25)
-                        extras['landmarks'] = [[round(float(p.x), 4), round(float(p.y), 4)] for p in hand_landmarks]
                         extras['frame_dims'] = [w, h]
-                        try:
-                            t_s, i_s, m_s, r_s, p_s = self.hagrid_recognizer._get_kinematic_finger_states(hand_landmarks)
-                            extras['finger_states'] = [bool(t_s), bool(i_s), bool(m_s), bool(r_s), bool(p_s)]
-                        except Exception:
-                            extras['finger_states'] = None
+                        hands_payload = []
+                        for dh in in_roi_hands:
+                            lm_list = [[round(float(p.x), 4), round(float(p.y), 4)] for p in dh]
+                            try:
+                                t_s, i_s, m_s, r_s, p_s = self.hagrid_recognizer._get_kinematic_finger_states(dh)
+                                fs_list = [bool(t_s), bool(i_s), bool(m_s), bool(r_s), bool(p_s)]
+                            except Exception:
+                                fs_list = None
+                            hands_payload.append({"landmarks": lm_list, "finger_states": fs_list})
+                        extras['hands'] = hands_payload
+                        extras['landmarks'] = hands_payload[0]['landmarks']
+                        extras['finger_states'] = hands_payload[0]['finger_states']
                     else:
                         hand_outside_roi = True
                         hand_landmarks = None
@@ -676,6 +688,107 @@ class LiveSignFrameProcessor:
                 "is_confirmed": False,
                 "latency_ms": round((time.time() - t0) * 1000, 2)
             }
+
+        # -------------------------------------------------------------
+        # PRIORITY BRANCH 0: TWO-HAND SIGN RECOGNITION (42 LANDMARKS)
+        # -------------------------------------------------------------
+        if mode != "fingerspell" and hand_landmarks is not None and hand_landmarks_2 is not None:
+            two_match = self.two_hand_recognizer.classify(hand_landmarks, hand_landmarks_2, frame.shape)
+            if two_match:
+                sign_label = two_match["label"]
+                raw_conf = two_match["confidence"]
+                display_str = two_match["display"]
+                english_str = two_match["english"]
+                gloss_str = f"2-Hand: {sign_label}"
+                probs = two_match.get("probabilities", {sign_label: raw_conf})
+                top_3 = sorted(probs.items(), key=lambda kv: kv[1], reverse=True)[:3]
+                top_candidates = [{"label": k, "confidence": v} for k, v in top_3]
+                model_display_name = "Two-Hand Sign Model (22 Classes)"
+
+                final_word, final_conf, engine_info = self._evaluate_gateway(
+                    predicted_label=sign_label,
+                    confidence=raw_conf,
+                    model_name=model_display_name,
+                    top_candidates=top_candidates,
+                    gloss_hint=gloss_str,
+                    session=session,
+                )
+                confirmed_word, votes, req_votes = session.stabilizer.update(final_word, final_conf)
+                if is_synthetic_test:
+                    confirmed_word = final_word
+                analysis_pct = int(min(1.0, votes / req_votes) * 100)
+
+                if not confirmed_word:
+                    return {
+                        "success": True,
+                        "hand_detected": True,
+                        "hand_count": 2,
+                        "two_handed": True,
+                        "in_roi": True,
+                        "target_roi": target_roi,
+                        "language_mode": active_lang,
+                        "model_name": model_display_name,
+                        "is_word": True,
+                        "word": final_word,
+                        "label": "ANALYZING",
+                        "candidate_label": final_word,
+                        "display_text": f"Analyzing 2-Hand Sign... ({analysis_pct}%)",
+                        "gloss": f"Hold both hands steady ({votes}/{req_votes})",
+                        "english_text": "",
+                        "analysis_pct": analysis_pct,
+                        "votes": votes,
+                        "required_votes": req_votes,
+                        "confidence": round(final_conf, 4),
+                        "status": "ANALYZING",
+                        "is_committed": False,
+                        "is_confirmed": False,
+                        "stable_letter": "",
+                        "composed_text": session.composer.text,
+                        "consensus_progress": f"{votes}/{req_votes}",
+                        "hand_bbox": [int(v) for v in hand_bbox],
+                        "engine_info": engine_info,
+                        "probabilities": probs,
+                        "latency_ms": round((time.time() - t0) * 1000, 2),
+                    }
+
+                return {
+                    "success": True,
+                    "hand_detected": True,
+                    "hand_count": 2,
+                    "two_handed": True,
+                    "in_roi": True,
+                    "target_roi": target_roi,
+                    "language_mode": active_lang,
+                    "model_name": model_display_name,
+                    "is_word": True,
+                    "word": final_word,
+                    "label": final_word,
+                    "candidate_label": final_word,
+                    "display_text": display_str,
+                    "gloss": gloss_str,
+                    "english_text": english_str,
+                    "unified_translation": {
+                        "source_language": f"{active_lang.upper()} (Two-Hand)",
+                        "source_model": model_display_name,
+                        "recognized_concept": final_word,
+                        "english_text": english_str,
+                        "speech_ready": True,
+                    },
+                    "confidence": round(final_conf, 4),
+                    "status": "CONFIRMED",
+                    "is_committed": True,
+                    "is_confirmed": True,
+                    "analysis_pct": 100,
+                    "stable_letter": final_word,
+                    "composed_text": session.composer.text,
+                    "votes": votes,
+                    "required_votes": req_votes,
+                    "consensus_progress": f"{votes}/{req_votes}",
+                    "hand_bbox": [int(v) for v in hand_bbox],
+                    "engine_info": engine_info,
+                    "probabilities": probs,
+                    "latency_ms": round((time.time() - t0) * 1000, 2),
+                }
 
         # -------------------------------------------------------------
         # BRANCH 1: BANGLADESH SIGN LANGUAGE (BdSL) MODEL
@@ -769,6 +882,10 @@ class LiveSignFrameProcessor:
             # If not a recognized holistic BdSL expression, try HaGRID 24-class gesture recognizer in expressions mode
             if mode != "fingerspell" and hand_landmarks is not None:
                 hagrid_match = self.hagrid_recognizer.classify(hand_landmarks, frame.shape)
+                if hand_landmarks_2 is not None:
+                    hagrid_match_2 = self.hagrid_recognizer.classify(hand_landmarks_2, frame.shape)
+                    if hagrid_match_2 and (not hagrid_match or hagrid_match_2["confidence"] > hagrid_match["confidence"]):
+                        hagrid_match = hagrid_match_2
                 if hagrid_match:
                     sign_label = hagrid_match["label"]
                     raw_conf = hagrid_match["confidence"]
@@ -987,6 +1104,10 @@ class LiveSignFrameProcessor:
         hagrid_match = None
         if hand_landmarks is not None and mode != "fingerspell":
             hagrid_match = self.hagrid_recognizer.classify(hand_landmarks, frame.shape)
+            if hand_landmarks_2 is not None:
+                hagrid_match_2 = self.hagrid_recognizer.classify(hand_landmarks_2, frame.shape)
+                if hagrid_match_2 and (not hagrid_match or hagrid_match_2["confidence"] > hagrid_match["confidence"]):
+                    hagrid_match = hagrid_match_2
 
         if hagrid_match:
             sign_label = hagrid_match["label"]

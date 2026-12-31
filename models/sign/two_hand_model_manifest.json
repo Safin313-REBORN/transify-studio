@@ -1,0 +1,210 @@
+{
+  "dataset": "Transify Two-Hand Sign Language Dataset (ASL & BdSL Dual-Hand)",
+  "version": "1.0.0",
+  "supported_classes": [
+    "APPLAUSE",
+    "BIG",
+    "BOOK",
+    "DOCTOR",
+    "DOUBLE_PEACE",
+    "FAMILY",
+    "FINISH",
+    "GREAT",
+    "HELP_TWO_HAND",
+    "HOUSE",
+    "LOVE_HEART",
+    "MEDICINE",
+    "MEET",
+    "MORE",
+    "NAMASTE",
+    "PAIN",
+    "STOP_BOTH",
+    "THANK_YOU_BOTH",
+    "TIME",
+    "TOGETHER",
+    "WELCOME",
+    "WORK"
+  ],
+  "class_count": 22,
+  "test_accuracy": 0.9995,
+  "feature_dimension": 92,
+  "architecture": "Random Forest (100 estimators, 106D dual-hand features)",
+  "classes_metadata": {
+    "APPLAUSE": {
+      "label": "APPLAUSE",
+      "display": "Applause / Well Done",
+      "meaning": "Clapping / Appreciation",
+      "english": "Well done!",
+      "desc": "Both open palms held close together facing each other at chest height.",
+      "two_handed": true
+    },
+    "BIG": {
+      "label": "BIG",
+      "display": "Big / Large",
+      "meaning": "Large size / Big amount",
+      "english": "It is big.",
+      "desc": "Both open flat palms held far apart facing inward.",
+      "two_handed": true
+    },
+    "BOOK": {
+      "label": "BOOK",
+      "display": "Book / Read",
+      "meaning": "Book / Reading",
+      "english": "I want to read a book.",
+      "desc": "Both open palms placed side-by-side facing upward like an open book.",
+      "two_handed": true
+    },
+    "DOCTOR": {
+      "label": "DOCTOR",
+      "display": "Doctor (Pulse Check)",
+      "meaning": "Medical doctor needed",
+      "english": "I need a doctor.",
+      "desc": "Fingertips of one hand gently tap the inner wrist of the other hand.",
+      "two_handed": true
+    },
+    "DOUBLE_PEACE": {
+      "label": "DOUBLE_PEACE",
+      "display": "Double Peace / Celebrate",
+      "meaning": "Joy / Victory / Happy",
+      "english": "Happy and victorious!",
+      "desc": "Both hands forming upright V peace signs side by side.",
+      "two_handed": true
+    },
+    "FAMILY": {
+      "label": "FAMILY",
+      "display": "Family",
+      "meaning": "Family / Relatives",
+      "english": "My family.",
+      "desc": "Both hands forming OK rings held near each other in front of chest.",
+      "two_handed": true
+    },
+    "FINISH": {
+      "label": "FINISH",
+      "display": "Finish / Done",
+      "meaning": "Finished / All done",
+      "english": "I am finished.",
+      "desc": "Both hands open wide with spread fingers facing forward and slightly apart.",
+      "two_handed": true
+    },
+    "GREAT": {
+      "label": "GREAT",
+      "display": "Great / Double Thumbs Up",
+      "meaning": "Excellent / Very good",
+      "english": "That is great!",
+      "desc": "Both fists held up with both thumbs pointing straight upward.",
+      "two_handed": true
+    },
+    "HELP_TWO_HAND": {
+      "label": "HELP_TWO_HAND",
+      "display": "Help (Two-Hand ASL)",
+      "meaning": "Please help me",
+      "english": "Please help me.",
+      "desc": "One closed fist with thumb up resting on the flat palm of the other hand.",
+      "two_handed": true
+    },
+    "HOUSE": {
+      "label": "HOUSE",
+      "display": "House / Home",
+      "meaning": "Home / Shelter / Building",
+      "english": "Home.",
+      "desc": "Both open flat hands angled together with fingertips touching to form a roof.",
+      "two_handed": true
+    },
+    "LOVE_HEART": {
+      "label": "LOVE_HEART",
+      "display": "Heart / Care",
+      "meaning": "Love / Care / Thankful",
+      "english": "With love and care.",
+      "desc": "Both curved C-shaped hands touching at thumbs and index tips to form a heart.",
+      "two_handed": true
+    },
+    "MEDICINE": {
+      "label": "MEDICINE",
+      "display": "Medicine",
+      "meaning": "Medicine / Pharmacy",
+      "english": "I need medicine.",
+      "desc": "Middle or index fingertip of one hand touching the center palm of the other.",
+      "two_handed": true
+    },
+    "MEET": {
+      "label": "MEET",
+      "display": "Meet / Nice to Meet You",
+      "meaning": "Meeting / Introduction",
+      "english": "Nice to meet you.",
+      "desc": "Both upright index fingers brought close together facing each other.",
+      "two_handed": true
+    },
+    "MORE": {
+      "label": "MORE",
+      "display": "More / Again",
+      "meaning": "More / Please repeat",
+      "english": "More, please.",
+      "desc": "Both hands pinched with bunched fingertips tapping close together.",
+      "two_handed": true
+    },
+    "NAMASTE": {
+      "label": "NAMASTE",
+      "display": "Namaste / Respectful Greeting",
+      "meaning": "Respectful hello / Prayer / Please",
+      "english": "Hello, respectfully.",
+      "desc": "Both flat palms pressed straight together vertically at chest center.",
+      "two_handed": true
+    },
+    "PAIN": {
+      "label": "PAIN",
+      "display": "Pain / Hurt",
+      "meaning": "Physical pain",
+      "english": "I am in pain.",
+      "desc": "Both index fingers extended pointing inward toward each other.",
+      "two_handed": true
+    },
+    "STOP_BOTH": {
+      "label": "STOP_BOTH",
+      "display": "Stop (Both Hands)",
+      "meaning": "Urgent stop / Wait",
+      "english": "Please stop right now.",
+      "desc": "Both flat upright palms facing forward held firmly in front of shoulders.",
+      "two_handed": true
+    },
+    "THANK_YOU_BOTH": {
+      "label": "THANK_YOU_BOTH",
+      "display": "Thank You (Sincere)",
+      "meaning": "Deep gratitude / Thanks",
+      "english": "Thank you very much.",
+      "desc": "Both open hands flat facing upward angled slightly forward from chin/chest.",
+      "two_handed": true
+    },
+    "TIME": {
+      "label": "TIME",
+      "display": "Time / What Time?",
+      "meaning": "Time / Clock / Schedule",
+      "english": "What time is it?",
+      "desc": "Index finger of one hand pointing/tapping directly onto the wrist of the other.",
+      "two_handed": true
+    },
+    "TOGETHER": {
+      "label": "TOGETHER",
+      "display": "Together",
+      "meaning": "Together / United",
+      "english": "Let us work together.",
+      "desc": "Both clenched fists pressed closely side by side.",
+      "two_handed": true
+    },
+    "WELCOME": {
+      "label": "WELCOME",
+      "display": "Welcome",
+      "meaning": "You are welcome / Greeting",
+      "english": "You are welcome.",
+      "desc": "Both open palms held wide and angled warmly upward facing the chest.",
+      "two_handed": true
+    },
+    "WORK": {
+      "label": "WORK",
+      "display": "Work / Job",
+      "meaning": "Work / Task / Busy",
+      "english": "I am working.",
+      "desc": "One clenched fist stacked above the back of the other clenched fist.",
+      "two_handed": true
+    }
+  }
+}

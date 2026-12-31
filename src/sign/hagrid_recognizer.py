@@ -208,6 +208,118 @@ HAGRID_GESTURES: Dict[str, Dict[str, str]] = {
         "meaning": "Yes / Agree / Affirmative",
         "english": "Yes.",
         "desc": "Closed fist held firmly forward."
+    },
+    "BAD": {
+        "label": "BAD",
+        "display": "Bad / Not Good",
+        "meaning": "Bad / Disagree",
+        "english": "That is bad.",
+        "desc": "Flat palm angled downward facing away."
+    },
+    "DRINK": {
+        "label": "DRINK",
+        "display": "Drink (Cup Shape)",
+        "meaning": "Drink / Thirsty",
+        "english": "I want a drink.",
+        "desc": "Curved C-handshape raised as if holding a cup."
+    },
+    "EAT": {
+        "label": "EAT",
+        "display": "Eat / Food",
+        "meaning": "Eat / Hungry / Food",
+        "english": "I want food.",
+        "desc": "All five fingertips bunched together near mouth level."
+    },
+    "FIVE": {
+        "label": "FIVE",
+        "display": "Five (Wide Spread)",
+        "meaning": "Five / Number 5",
+        "english": "Five.",
+        "desc": "All five fingers spread wide apart facing forward."
+    },
+    "GOOD": {
+        "label": "GOOD",
+        "display": "Good / Well",
+        "meaning": "Good / Feeling well",
+        "english": "Good.",
+        "desc": "Flat open hand angled slightly forward from chin."
+    },
+    "MONEY": {
+        "label": "MONEY",
+        "display": "Money / Pay",
+        "meaning": "Money / Cash / Cost",
+        "english": "Money.",
+        "desc": "Thumb rubbing across index and middle fingertips."
+    },
+    "PINCH": {
+        "label": "PINCH",
+        "display": "Pinch / Small",
+        "meaning": "A little / Small amount",
+        "english": "A little bit.",
+        "desc": "Thumb and index tips close together, other three fingers curled."
+    },
+    "PLEASE": {
+        "label": "PLEASE",
+        "display": "Please",
+        "meaning": "Polite request",
+        "english": "Please.",
+        "desc": "Flat open palm resting over upper chest."
+    },
+    "POINT_DOWN": {
+        "label": "POINT_DOWN",
+        "display": "Point Down",
+        "meaning": "Look down / Below / Here",
+        "english": "Down there.",
+        "desc": "Index finger extended pointing straight downward."
+    },
+    "POINT_LEFT": {
+        "label": "POINT_LEFT",
+        "display": "Point Left",
+        "meaning": "Go left / Left side",
+        "english": "To the left.",
+        "desc": "Index finger extended pointing horizontally to the left."
+    },
+    "POINT_RIGHT": {
+        "label": "POINT_RIGHT",
+        "display": "Point Right",
+        "meaning": "Go right / Right side",
+        "english": "To the right.",
+        "desc": "Index finger extended pointing horizontally to the right."
+    },
+    "POINT_UP": {
+        "label": "POINT_UP",
+        "display": "Point Up / Attention",
+        "meaning": "Look up / One moment",
+        "english": "Look up.",
+        "desc": "Index finger extended straight upward high in frame."
+    },
+    "SORRY": {
+        "label": "SORRY",
+        "display": "Sorry / Apology",
+        "meaning": "I am sorry",
+        "english": "I am sorry.",
+        "desc": "Closed fist held directly over center chest."
+    },
+    "WAIT": {
+        "label": "WAIT",
+        "display": "Wait / Hold On",
+        "meaning": "Please wait",
+        "english": "Please wait a moment.",
+        "desc": "Flat palm held horizontally facing upward at waist/chest level."
+    },
+    "WATER": {
+        "label": "WATER",
+        "display": "Water",
+        "meaning": "Drinking water",
+        "english": "Water, please.",
+        "desc": "Three-finger W handshape held near upper chin."
+    },
+    "ZERO": {
+        "label": "ZERO",
+        "display": "Zero / O",
+        "meaning": "Zero / None / Letter O",
+        "english": "Zero.",
+        "desc": "Thumb and all four fingertips rounded together forming an O."
     }
 }
 
@@ -422,13 +534,26 @@ class HaGRIDRecognizer:
         palm_z = self._get_palm_normal_z(landmarks)
         thumb_dy = thumb_tip[1] - wrist[1]
 
-        # 1. OK Gesture: Thumb tip and index tip touching (< 0.28 palm_scale), middle/ring/pinky extended
-        if dist_thumb_index < 0.28 and (m or r or p) and not (i and not m):
-            return "OK", 0.988
+        # 1. PINCH vs OK vs ZERO vs NO
+        if dist_thumb_index < 0.28:
+            if not m and not r and not p and not i:
+                return "PINCH", 0.986
+            if (m and r and p) and not i:
+                return "OK", 0.988
+            if (m or r or p) and not (i and not m):
+                return "OK", 0.988
 
         # 2. NO Gesture: Index, middle, and thumb tips touching together, ring and pinky curled
         if (i or m) and dist_thumb_index < 0.28 and dist_thumb_middle < 0.28 and not r and not p:
             return "NO", 0.986
+
+        # 2b. ZERO: All fingertips bunched near thumb forming an O
+        dist_thumb_ring = float(np.linalg.norm(thumb_tip[:2] - ring_tip[:2])) / palm_scale
+        dist_thumb_pinky = float(np.linalg.norm(thumb_tip[:2] - pinky_tip[:2])) / palm_scale
+        if dist_thumb_index < 0.34 and dist_thumb_middle < 0.36 and dist_thumb_ring < 0.42 and dist_thumb_pinky < 0.50:
+            if wrist[1] < 0.58:
+                return "EAT", 0.984
+            return "ZERO", 0.985
 
         # 3. I_LOVE_YOU (ASL ILY): Thumb, Index, Pinky extended, Middle and Ring curled
         if t and i and not m and not r and p:
@@ -466,25 +591,40 @@ class HaGRIDRecognizer:
                     return "TWO_UP_INVERTED", 0.984
                 return "TWO_UP", 0.986
 
-        # 10. ONE: Index finger extended upright, other fingers curled
+        # 10. ONE / POINT directions: Index finger extended, other fingers curled
         if i and not m and not r and not p and not t:
+            idx_dx = index_tip[0] - index_mcp[0]
+            idx_dy = index_tip[1] - index_mcp[1]
+            if idx_dy > 0.35 * palm_scale:
+                return "POINT_DOWN", 0.986
+            if abs(idx_dx) > abs(idx_dy) * 1.15:
+                return ("POINT_RIGHT" if idx_dx > 0 else "POINT_LEFT"), 0.986
+            if wrist[1] < 0.35 and index_tip[1] < 0.20:
+                return "MUTE", 0.984
             return "ONE", 0.987
 
         # 11. FOUR: Index, middle, ring, pinky extended, thumb folded
         if not t and i and m and r and p:
             return "FOUR", 0.987
 
-        # 12. THREE / THREE2:
+        # 12. THREE / THREE2 / WATER:
         if not t and i and m and r and not p:
+            if wrist[1] < 0.55 and dist_index_middle > 0.22:
+                return "WATER", 0.985
             return "THREE", 0.985
         if t and i and m and not r and not p:
             return "THREE2", 0.986
 
-        # 13. PALM / STOP / STOP_INVERTED / HELLO: All 4 main fingers extended
+        # 13. FIVE / HELLO / PALM / STOP / STOP_INVERTED / BAD: All 4 main fingers extended
         if i and m and r and p:
+            mid_dy = middle_tip[1] - middle_mcp[1]
+            if mid_dy > 0.35 * palm_scale:
+                return "BAD", 0.984
             if palm_z < -0.2:
                 return "STOP_INVERTED", 0.985
             dist_idx_pinky = float(np.linalg.norm(index_tip[:2] - pinky_tip[:2])) / palm_scale
+            if dist_idx_pinky > 1.55 and t:
+                return "FIVE", 0.987
             if dist_idx_pinky > 1.25:
                 return "HELLO", 0.988
             if dist_idx_pinky > 0.90:

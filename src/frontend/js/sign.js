@@ -24,6 +24,7 @@ window.TransifySign = {
 
   lastLandmarks: null,
   lastFingerStates: null,
+  lastHands: [],
   lastFrameDims: null,
   lastStatus: 'IDLE',
   lastConfirmedWord: '',
@@ -34,6 +35,9 @@ window.TransifySign = {
   sentenceTokens: [],
   smoothedSentence: '',
   sessionId: 'default',
+  signCatalog: [],
+  catalogLoaded: false,
+  catalogFilter: 'all',
 
   RING_CIRC: 238.76,
 
@@ -93,9 +97,23 @@ window.TransifySign = {
     document.addEventListener('fullscreenchange', () => this.syncFullscreenState());
     document.addEventListener('webkitfullscreenchange', () => this.syncFullscreenState());
 
-    // Mode tabs (Sign | Letters)
+    // Mode tabs (Sign | Letters | Signs 62)
     document.getElementById('tab-sign-words')?.addEventListener('click', () => this.switchTab('words'));
     document.getElementById('tab-sign-letters')?.addEventListener('click', () => this.switchTab('letters'));
+    document.getElementById('tab-sign-catalog')?.addEventListener('click', () => this.switchTab('catalog'));
+
+    // Signs catalog filter buttons
+    document.querySelectorAll('.catalog-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.catalogFilter = btn.getAttribute('data-catalog-filter') || 'all';
+        document.querySelectorAll('.catalog-filter-btn').forEach(b => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        this.renderSignCatalog();
+      });
+    });
 
     // Word actions
     document.getElementById('speak-word-btn')?.addEventListener('click', (e) => {
@@ -148,28 +166,117 @@ window.TransifySign = {
 
   switchTab(tab) {
     const isWords = tab === 'words';
+    const isLetters = tab === 'letters';
+    const isCatalog = tab === 'catalog';
+
     const wTab = document.getElementById('tab-sign-words');
     const lTab = document.getElementById('tab-sign-letters');
+    const cTab = document.getElementById('tab-sign-catalog');
     const wPane = document.getElementById('pane-sign-words');
     const lPane = document.getElementById('pane-sign-letters');
+    const cPane = document.getElementById('pane-sign-catalog');
 
     wTab?.classList.toggle('active', isWords);
     wTab?.setAttribute('aria-selected', String(isWords));
-    lTab?.classList.toggle('active', !isWords);
-    lTab?.setAttribute('aria-selected', String(!isWords));
+    lTab?.classList.toggle('active', isLetters);
+    lTab?.setAttribute('aria-selected', String(isLetters));
+    cTab?.classList.toggle('active', isCatalog);
+    cTab?.setAttribute('aria-selected', String(isCatalog));
 
     wPane?.classList.toggle('active', isWords);
-    lPane?.classList.toggle('active', !isWords);
+    lPane?.classList.toggle('active', isLetters);
+    cPane?.classList.toggle('active', isCatalog);
     requestAnimationFrame(() => this.syncTabSlider());
 
+    if (isCatalog && !this.catalogLoaded) {
+      this.loadSignCatalog();
+    }
+
     // Reset per-session consensus votes so stale frames do not carry across modes
-    if (this.isStreaming) {
+    if (this.isStreaming && !isCatalog) {
       window.TransifyAPI.resetSign(this.sessionId);
       this.setSegments(0, false);
       this.setRoiState('idle');
     }
 
-    window.TransifyUI.announce(isWords ? 'Switched to Sign word mode' : 'Switched to Letters A to Z mode');
+    const labels = { words: 'Sign Recognition', letters: 'Fingerspelling A to Z', catalog: 'Signs 62 Catalog' };
+    window.TransifyUI.announce(`Switched to ${labels[tab] || tab}`);
+  },
+
+  async loadSignCatalog() {
+    const listEl = document.getElementById('sign-catalog-list');
+    if (listEl) listEl.textContent = 'Loading 62 trained signs…';
+    const [twoRes, oneRes] = await Promise.all([
+      window.TransifyAPI.getTwoHandClasses(),
+      window.TransifyAPI.getHagridClasses()
+    ]);
+    const twoItems = (twoRes && Array.isArray(twoRes.classes)) ? twoRes.classes : [];
+    const oneItems = (oneRes && Array.isArray(oneRes.classes)) ? oneRes.classes : [];
+    this.signCatalog = [...twoItems, ...oneItems];
+    this.catalogLoaded = this.signCatalog.length > 0;
+    const badge = document.getElementById('catalog-count-badge');
+    if (badge) badge.textContent = `${this.signCatalog.length} signs`;
+    this.renderSignCatalog();
+  },
+
+  renderSignCatalog() {
+    const listEl = document.getElementById('sign-catalog-list');
+    if (!listEl) return;
+    listEl.textContent = '';
+
+    const filtered = this.signCatalog.filter(item => {
+      if (this.catalogFilter === 'two') return Boolean(item.two_handed);
+      if (this.catalogFilter === 'one') return !item.two_handed;
+      return true;
+    });
+
+    if (!filtered.length) {
+      const empty = document.createElement('p');
+      empty.className = 'sentence-empty';
+      empty.textContent = 'No signs loaded yet. Ensure the server is awake and retry.';
+      listEl.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'catalog-card';
+      card.setAttribute('role', 'listitem');
+
+      const body = document.createElement('div');
+      body.className = 'catalog-card-body';
+
+      const top = document.createElement('div');
+      top.className = 'catalog-card-top';
+
+      const title = document.createElement('strong');
+      title.className = 'catalog-card-title';
+      title.textContent = item.display || item.label;
+
+      const kind = document.createElement('span');
+      kind.className = `badge mono ${item.two_handed ? 'badge-accent' : ''}`;
+      kind.textContent = item.two_handed ? '2-HAND' : '1-HAND';
+
+      top.append(title, kind);
+
+      const desc = document.createElement('p');
+      desc.className = 'catalog-card-desc';
+      desc.textContent = item.description || item.meaning || '';
+
+      body.append(top, desc);
+
+      const speakBtn = document.createElement('button');
+      speakBtn.type = 'button';
+      speakBtn.className = 'catalog-speak-btn';
+      speakBtn.setAttribute('aria-label', `Speak ${item.english || item.display || item.label}`);
+      speakBtn.textContent = 'Speak';
+      speakBtn.addEventListener('click', (e) => {
+        window.TransifyTTS.speak(item.english || item.display || item.label, e.currentTarget);
+      });
+
+      card.append(body, speakBtn);
+      listEl.appendChild(card);
+    });
   },
 
   setLexicon(lang) {
@@ -300,6 +407,7 @@ window.TransifySign = {
     this.isProcessing = false;
     this.lastLandmarks = null;
     this.lastFingerStates = null;
+    this.lastHands = [];
 
     if (this.captureTimer) clearInterval(this.captureTimer);
     if (this.renderTimer) clearInterval(this.renderTimer);
@@ -400,14 +508,23 @@ window.TransifySign = {
       return;
     }
 
-    if (data.hand_detected && Array.isArray(data.landmarks)) {
+    if (data.hand_detected && Array.isArray(data.hands) && data.hands.length) {
+      this.lastHands = data.hands;
+      this.lastLandmarks = data.hands[0].landmarks || null;
+      this.lastFingerStates = data.hands[0].finger_states || null;
+      this.lastFrameDims = Array.isArray(data.frame_dims) ? data.frame_dims : null;
+    } else if (data.hand_detected && Array.isArray(data.landmarks)) {
+      this.lastHands = [{ landmarks: data.landmarks, finger_states: Array.isArray(data.finger_states) ? data.finger_states : null }];
       this.lastLandmarks = data.landmarks;
       this.lastFingerStates = Array.isArray(data.finger_states) ? data.finger_states : null;
       this.lastFrameDims = Array.isArray(data.frame_dims) ? data.frame_dims : null;
     } else {
+      this.lastHands = [];
       this.lastLandmarks = null;
       this.lastFingerStates = null;
     }
+
+    const handCount = Number(data.hand_count || (this.lastHands ? this.lastHands.length : 0));
 
     if (data.status === 'CONFIRMED' && data.label && data.label !== 'IDLE' && data.label !== 'ANALYZING') {
       const display = (data.display_text || data.label).replace(/_/g, ' ');
@@ -421,7 +538,8 @@ window.TransifySign = {
           this.renderSpelledWord();
         }
       } else {
-        this.applyConfirmedWord(display, conf, data.gloss || data.label);
+        const glossPrefix = data.two_handed ? '2-Hand · ' : '';
+        this.applyConfirmedWord(display, conf, glossPrefix + (data.gloss || data.label));
         this.holdResult(display, false);
         this.addToken(display);
       }
@@ -436,11 +554,12 @@ window.TransifySign = {
       if (!votes) votes = 1;
       const cand = data.candidate_label ? String(data.candidate_label).replace(/_/g, ' ') : '';
       const pct = Math.min(99, Math.round((votes / reqVotes) * 100));
+      const modeTag = data.two_handed ? '2-Hand ' : '';
       this.lastStatus = 'ANALYZING';
-      this.setStatus('analyzing', cand ? `Analyzing ${cand}…` : 'Analyzing — hold steady');
+      this.setStatus('analyzing', cand ? `Analyzing ${modeTag}${cand}…` : 'Analyzing — hold steady');
       this.setRoiState('analyzing');
       this.setSegments(Math.min(2, votes), false);
-      this.setStatusLine(cand ? `Analyzing ${cand} — hold steady (${votes} of ${reqVotes})` : `Matching frame ${votes} of ${reqVotes}`);
+      this.setStatusLine(cand ? `Analyzing ${modeTag}${cand} — hold steady (${votes} of ${reqVotes})` : `Matching frame ${votes} of ${reqVotes}`);
 
       // Animate partial ring & candidate readout during analysis
       const ring = document.getElementById('confidence-ring');
@@ -465,10 +584,10 @@ window.TransifySign = {
       this.setStatusLine('Move your hand inside the guide box.');
     } else if (data.hand_detected) {
       this.lastStatus = 'READY';
-      this.setStatus('ready', 'Hand detected');
+      this.setStatus('ready', handCount === 2 ? '2 hands detected' : 'Hand detected');
       this.setRoiState('idle');
       this.setSegments(1, false);
-      this.setStatusLine('Hand detected — form a sign.');
+      this.setStatusLine(handCount === 2 ? 'Both hands detected — hold a two-hand or single-hand sign.' : 'Hand detected — form a sign.');
     } else {
       this.lastStatus = 'IDLE';
       this.setStatus('ready', 'Show your hand');
@@ -562,7 +681,7 @@ window.TransifySign = {
     this.setStatus('ready', 'Show your hand in the box');
   },
 
-  /* ---------- 21-Point Hand Skeleton Canvas Renderer ---------- */
+  /* ---------- Dual-Hand 42-Point Skeleton Canvas Renderer ---------- */
   drawSkeleton() {
     if (!this.ctx || !this.canvasEl || !this.videoEl) return;
     const rect = this.canvasEl.getBoundingClientRect();
@@ -575,7 +694,12 @@ window.TransifySign = {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, w, h);
 
-    if (!this.lastLandmarks || this.lastLandmarks.length < 21) return;
+    const handsToDraw = (Array.isArray(this.lastHands) && this.lastHands.length)
+      ? this.lastHands
+      : (this.lastLandmarks && this.lastLandmarks.length >= 21
+          ? [{ landmarks: this.lastLandmarks, finger_states: this.lastFingerStates }]
+          : []);
+    if (!handsToDraw.length) return;
 
     const confirmed = this.lastStatus === 'CONFIRMED';
     const vw = this.videoEl.videoWidth || (this.lastFrameDims ? this.lastFrameDims[0] : 640);
@@ -586,38 +710,6 @@ window.TransifySign = {
     const offX = (w - drawW) / 2;
     const offY = (h - drawH) / 2;
 
-    // Mirror X to match mirrored preview video
-    const pts = this.lastLandmarks.map(p => [offX + (1 - p[0]) * drawW, offY + p[1] * drawH]);
-    const states = this.lastFingerStates || [true, true, true, true, true];
-
-    const activeColor = confirmed ? '#10B981' : '#3B82F6';
-    const foldedColor = 'rgba(148, 163, 184, 0.50)';
-    const palmColor = confirmed ? 'rgba(16, 185, 129, 0.90)' : 'rgba(59, 130, 246, 0.88)';
-
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    // Translucent palm triangle
-    ctx.fillStyle = confirmed ? 'rgba(16, 185, 129, 0.14)' : 'rgba(59, 130, 246, 0.14)';
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    ctx.lineTo(pts[5][0], pts[5][1]);
-    ctx.lineTo(pts[17][0], pts[17][1]);
-    ctx.closePath();
-    ctx.fill();
-
-    // Palm structural bones
-    ctx.strokeStyle = palmColor;
-    ctx.lineWidth = 3.5;
-    [[0, 1], [0, 5], [0, 9], [0, 13], [0, 17], [5, 9], [9, 13], [13, 17]].forEach(([a, b]) => {
-      ctx.beginPath();
-      ctx.moveTo(pts[a][0], pts[a][1]);
-      ctx.lineTo(pts[b][0], pts[b][1]);
-      ctx.stroke();
-    });
-
-    // 5 finger chains
     const chains = [
       [[1, 2], [2, 3], [3, 4]],
       [[5, 6], [6, 7], [7, 8]],
@@ -625,29 +717,71 @@ window.TransifySign = {
       [[13, 14], [14, 15], [15, 16]],
       [[17, 18], [18, 19], [19, 20]]
     ];
-    ctx.lineWidth = 4;
-    chains.forEach((chain, idx) => {
-      ctx.strokeStyle = states[idx] ? activeColor : foldedColor;
-      chain.forEach(([a, b]) => {
+
+    handsToDraw.forEach((handObj, hIdx) => {
+      const lms = handObj && handObj.landmarks;
+      if (!Array.isArray(lms) || lms.length < 21) return;
+
+      // Mirror X to match mirrored preview video
+      const pts = lms.map(p => [offX + (1 - p[0]) * drawW, offY + p[1] * drawH]);
+      const states = Array.isArray(handObj.finger_states) && handObj.finger_states.length === 5
+        ? handObj.finger_states
+        : [true, true, true, true, true];
+
+      // Hand 1: primary accent blue; Hand 2: distinct teal; both turn emerald on confirm
+      const activeColor = confirmed ? '#10B981' : (hIdx === 0 ? '#3B82F6' : '#06B6D4');
+      const foldedColor = 'rgba(148, 163, 184, 0.50)';
+      const palmColor = confirmed
+        ? 'rgba(16, 185, 129, 0.90)'
+        : (hIdx === 0 ? 'rgba(59, 130, 246, 0.88)' : 'rgba(6, 182, 212, 0.88)');
+      const palmFill = confirmed
+        ? 'rgba(16, 185, 129, 0.14)'
+        : (hIdx === 0 ? 'rgba(59, 130, 246, 0.14)' : 'rgba(6, 182, 212, 0.14)');
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      ctx.fillStyle = palmFill;
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      ctx.lineTo(pts[5][0], pts[5][1]);
+      ctx.lineTo(pts[17][0], pts[17][1]);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = palmColor;
+      ctx.lineWidth = 3.5;
+      [[0, 1], [0, 5], [0, 9], [0, 13], [0, 17], [5, 9], [9, 13], [13, 17]].forEach(([a, b]) => {
         ctx.beginPath();
         ctx.moveTo(pts[a][0], pts[a][1]);
         ctx.lineTo(pts[b][0], pts[b][1]);
         ctx.stroke();
       });
-    });
 
-    // 21 joints
-    for (let i = 0; i < 21; i++) {
-      const [x, y] = pts[i];
-      ctx.beginPath();
-      ctx.arc(x, y, i === 0 ? 5.5 : 4.2, 0, Math.PI * 2);
-      ctx.fillStyle = activeColor;
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = '#0E0C17';
-      ctx.stroke();
-    }
-    ctx.restore();
+      ctx.lineWidth = 4;
+      chains.forEach((chain, idx) => {
+        ctx.strokeStyle = states[idx] ? activeColor : foldedColor;
+        chain.forEach(([a, b]) => {
+          ctx.beginPath();
+          ctx.moveTo(pts[a][0], pts[a][1]);
+          ctx.lineTo(pts[b][0], pts[b][1]);
+          ctx.stroke();
+        });
+      });
+
+      for (let i = 0; i < 21; i++) {
+        const [x, y] = pts[i];
+        ctx.beginPath();
+        ctx.arc(x, y, i === 0 ? 5.5 : 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = activeColor;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#0E0C17';
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
   },
 
   /* ---------- Status / Indicator Helpers ---------- */

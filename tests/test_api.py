@@ -44,7 +44,11 @@ def test_health_and_models():
     ms = client.get("/api/models/status")
     assert ms.status_code == 200
     mbody = ms.json()
-    assert mbody["sign"]["hagrid_classes"] == 24
+    assert mbody["sign"]["hagrid_classes"] == 40
+    assert mbody["sign"]["two_hand_classes"] == 22
+    assert mbody["sign"]["total_sign_classes"] == 62
+    assert mbody["sign"]["hagrid_model_loaded"] is True
+    assert mbody["sign"]["two_hand_model_loaded"] is True
     assert mbody["sign"]["bdsl_classes"] >= 10
     assert mbody["sign"]["mediapipe_ready"] is True
     assert mbody["braille"]["pipeline_ready"] is True
@@ -73,11 +77,31 @@ def test_sign_metadata_endpoints():
 
     h = client.get("/api/sign/hagrid/classes")
     assert h.status_code == 200
-    assert h.json()["gesture_count"] == 24
+    assert h.json()["gesture_count"] == 40
+
+    th = client.get("/api/sign/two-hand/classes")
+    assert th.status_code == 200
+    assert th.json()["gesture_count"] == 22
 
     cat = client.get("/api/sign/categories")
     assert cat.status_code == 200
     assert "categories" in cat.json()
+
+
+def test_two_hand_recognition_and_dual_landmarks():
+    from src.sign.two_hand_recognizer import TwoHandRecognizer
+    from src.sign.train_two_hand_model import generate_two_hand_pose
+
+    rec = TwoHandRecognizer()
+    assert rec.model is not None
+
+    for label in ("NAMASTE", "HELP_TWO_HAND", "PAIN", "GREAT", "MORE", "HOUSE", "WORK", "DOCTOR"):
+        la, lb = generate_two_hand_pose(label)
+        res = rec.classify(la, lb)
+        assert res is not None, f"Failed to recognize two-hand sign: {label}"
+        assert res["label"] == label, f"Expected {label}, got {res['label']}"
+        assert res["two_handed"] is True
+        assert res["confidence"] >= 0.90
 
 
 def test_sign_process_frame_and_reset():

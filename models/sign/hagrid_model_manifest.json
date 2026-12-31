@@ -1,15 +1,21 @@
 {
-  "dataset": "HaGRID (HAnd Gesture Recognition Image Dataset) & ASL Communicative Vocabulary",
-  "version": "2.0.0",
+  "dataset": "HaGRID & ASL/BdSL Single-Hand Vocabulary (40 Classes)",
+  "version": "3.0.0",
   "supported_classes": [
+    "BAD",
     "CALL",
     "DISLIKE",
+    "DRINK",
+    "EAT",
     "FIST",
+    "FIVE",
     "FOUR",
+    "GOOD",
     "HELLO",
     "HELP",
     "I_LOVE_YOU",
     "LIKE",
+    "MONEY",
     "MUTE",
     "NO",
     "OK",
@@ -17,7 +23,14 @@
     "PALM",
     "PEACE",
     "PEACE_INVERTED",
+    "PINCH",
+    "PLEASE",
+    "POINT_DOWN",
+    "POINT_LEFT",
+    "POINT_RIGHT",
+    "POINT_UP",
     "ROCK",
+    "SORRY",
     "STOP",
     "STOP_INVERTED",
     "THANK_YOU",
@@ -25,12 +38,15 @@
     "THREE2",
     "TWO_UP",
     "TWO_UP_INVERTED",
-    "YES"
+    "WAIT",
+    "WATER",
+    "YES",
+    "ZERO"
   ],
-  "class_count": 24,
-  "test_accuracy": 0.8693,
+  "class_count": 40,
+  "test_accuracy": 0.9272,
   "feature_dimension": 38,
-  "architecture": "Random Forest (100 estimators, 45D geometric features)",
+  "architecture": "Random Forest (100 estimators, 45D geometric features, L/R mirrored)",
   "classes_metadata": {
     "CALL": {
       "label": "CALL",
@@ -199,6 +215,118 @@
       "meaning": "Yes / Agree / Affirmative",
       "english": "Yes.",
       "desc": "Closed fist held firmly forward."
+    },
+    "BAD": {
+      "label": "BAD",
+      "display": "Bad / Not Good",
+      "meaning": "Bad / Disagree",
+      "english": "That is bad.",
+      "desc": "Flat palm angled downward facing away."
+    },
+    "DRINK": {
+      "label": "DRINK",
+      "display": "Drink (Cup Shape)",
+      "meaning": "Drink / Thirsty",
+      "english": "I want a drink.",
+      "desc": "Curved C-handshape raised as if holding a cup."
+    },
+    "EAT": {
+      "label": "EAT",
+      "display": "Eat / Food",
+      "meaning": "Eat / Hungry / Food",
+      "english": "I want food.",
+      "desc": "All five fingertips bunched together near mouth level."
+    },
+    "FIVE": {
+      "label": "FIVE",
+      "display": "Five (Wide Spread)",
+      "meaning": "Five / Number 5",
+      "english": "Five.",
+      "desc": "All five fingers spread wide apart facing forward."
+    },
+    "GOOD": {
+      "label": "GOOD",
+      "display": "Good / Well",
+      "meaning": "Good / Feeling well",
+      "english": "Good.",
+      "desc": "Flat open hand angled slightly forward from chin."
+    },
+    "MONEY": {
+      "label": "MONEY",
+      "display": "Money / Pay",
+      "meaning": "Money / Cash / Cost",
+      "english": "Money.",
+      "desc": "Thumb rubbing across index and middle fingertips."
+    },
+    "PINCH": {
+      "label": "PINCH",
+      "display": "Pinch / Small",
+      "meaning": "A little / Small amount",
+      "english": "A little bit.",
+      "desc": "Thumb and index tips close together, other three fingers curled."
+    },
+    "PLEASE": {
+      "label": "PLEASE",
+      "display": "Please",
+      "meaning": "Polite request",
+      "english": "Please.",
+      "desc": "Flat open palm resting over upper chest."
+    },
+    "POINT_DOWN": {
+      "label": "POINT_DOWN",
+      "display": "Point Down",
+      "meaning": "Look down / Below / Here",
+      "english": "Down there.",
+      "desc": "Index finger extended pointing straight downward."
+    },
+    "POINT_LEFT": {
+      "label": "POINT_LEFT",
+      "display": "Point Left",
+      "meaning": "Go left / Left side",
+      "english": "To the left.",
+      "desc": "Index finger extended pointing horizontally to the left."
+    },
+    "POINT_RIGHT": {
+      "label": "POINT_RIGHT",
+      "display": "Point Right",
+      "meaning": "Go right / Right side",
+      "english": "To the right.",
+      "desc": "Index finger extended pointing horizontally to the right."
+    },
+    "POINT_UP": {
+      "label": "POINT_UP",
+      "display": "Point Up / Attention",
+      "meaning": "Look up / One moment",
+      "english": "Look up.",
+      "desc": "Index finger extended straight upward high in frame."
+    },
+    "SORRY": {
+      "label": "SORRY",
+      "display": "Sorry / Apology",
+      "meaning": "I am sorry",
+      "english": "I am sorry.",
+      "desc": "Closed fist held directly over center chest."
+    },
+    "WAIT": {
+      "label": "WAIT",
+      "display": "Wait / Hold On",
+      "meaning": "Please wait",
+      "english": "Please wait a moment.",
+      "desc": "Flat palm held horizontally facing upward at waist/chest level."
+    },
+    "WATER": {
+      "label": "WATER",
+      "display": "Water",
+      "meaning": "Drinking water",
+      "english": "Water, please.",
+      "desc": "Three-finger W handshape held near upper chin."
+    },
+    "ZERO": {
+      "label": "ZERO",
+      "display": "Zero / O",
+      "meaning": "Zero / None / Letter O",
+      "english": "Zero.",
+      "desc": "Thumb and all four fingertips rounded together forming an O."
     }
   }
 }

@@ -55,6 +55,7 @@ from src.sign.sentence_builder import SentenceBuilder
 from src.sign.vocabulary_registry import get_all_categories
 from src.sign.live_frame_processor import LiveSignFrameProcessor
 from src.sign.hagrid_recognizer import HAGRID_GESTURES
+from src.sign.two_hand_recognizer import TWO_HAND_GESTURES
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("transify.studio")
@@ -347,8 +348,11 @@ def models_status():
     return {
         "sign": {
             "hagrid_classes": len(HAGRID_GESTURES),
+            "two_hand_classes": len(TWO_HAND_GESTURES),
+            "total_sign_classes": len(HAGRID_GESTURES) + len(TWO_HAND_GESTURES),
             "bdsl_classes": len(BDSL_CLASSES),
             "hagrid_model_loaded": bool(getattr(live_sign_processor.hagrid_recognizer, "model", None) is not None),
+            "two_hand_model_loaded": bool(getattr(live_sign_processor.two_hand_recognizer, "model", None) is not None),
             "mediapipe_ready": bool(
                 getattr(live_sign_processor.hand_tracker, "landmarker", None) is not None
                 or getattr(live_sign_processor.hand_tracker, "detector", None) is not None
@@ -387,7 +391,7 @@ def get_sign_classes():
 @app.get("/api/sign/hagrid/classes", tags=["Hand Gesture"])
 def get_hagrid_classes():
     return {
-        "dataset": "HaGRID v1 + ASL",
+        "dataset": "HaGRID & ASL/BdSL Single-Hand",
         "gesture_count": len(HAGRID_GESTURES),
         "classes": [
             {
@@ -397,8 +401,29 @@ def get_hagrid_classes():
                 "meaning": meta["meaning"],
                 "english": meta["english"],
                 "description": meta["desc"],
+                "two_handed": False,
             }
             for k, meta in HAGRID_GESTURES.items()
+        ],
+    }
+
+
+@app.get("/api/sign/two-hand/classes", tags=["Hand Gesture"])
+def get_two_hand_classes():
+    return {
+        "dataset": "Transify Two-Hand Sign Language",
+        "gesture_count": len(TWO_HAND_GESTURES),
+        "classes": [
+            {
+                "id": k,
+                "label": meta["label"],
+                "display": meta["display"],
+                "meaning": meta["meaning"],
+                "english": meta["english"],
+                "description": meta["desc"],
+                "two_handed": True,
+            }
+            for k, meta in TWO_HAND_GESTURES.items()
         ],
     }
 

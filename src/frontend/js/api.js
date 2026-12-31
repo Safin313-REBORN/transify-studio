@@ -88,6 +88,10 @@ window.TransifyAPI = {
     return this.requestJSON('/api/sign/hagrid/classes');
   },
 
+  getTwoHandClasses() {
+    return this.requestJSON('/api/sign/two-hand/classes');
+  },
+
   getSignCategories() {
     return this.requestJSON('/api/sign/categories');
   },

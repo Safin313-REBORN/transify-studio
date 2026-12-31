@@ -13,11 +13,11 @@
   <link id="gfonts-link" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
 
-  <link rel="stylesheet" href="/css/tokens.css?v=20261231d">
-  <link rel="stylesheet" href="/css/base.css?v=20261231d">
-  <link rel="stylesheet" href="/css/home.css?v=20261231d">
-  <link rel="stylesheet" href="/css/sign.css?v=20261231d">
-  <link rel="stylesheet" href="/css/braille.css?v=20261231d">
+  <link rel="stylesheet" href="/css/tokens.css?v=20261231e">
+  <link rel="stylesheet" href="/css/base.css?v=20261231e">
+  <link rel="stylesheet" href="/css/home.css?v=20261231e">
+  <link rel="stylesheet" href="/css/sign.css?v=20261231e">
+  <link rel="stylesheet" href="/css/braille.css?v=20261231e">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -96,8 +96,8 @@
                 <span class="folio-spec-lbl">Hand Landmarks</span>
               </div>
               <div class="folio-spec-cell">
-                <span class="folio-spec-val mono">24 + 26</span>
-                <span class="folio-spec-lbl">Gestures / A&ndash;Z</span>
+                <span class="folio-spec-val mono">62 + 26</span>
+                <span class="folio-spec-lbl">1 &amp; 2-Hand Signs / A&ndash;Z</span>
               </div>
               <div class="folio-spec-cell">
                 <span class="folio-spec-val mono">6-dot</span>
@@ -199,7 +199,7 @@
               <ul class="module-tags" aria-label="Hand Gesture capabilities">
                 <li class="badge">ASL</li>
                 <li class="badge">BdSL</li>
-                <li class="badge">HaGRID 24</li>
+                <li class="badge">62 Signs (1 &amp; 2-Hand)</li>
                 <li class="badge">A&ndash;Z Keypad</li>
               </ul>
 
@@ -343,6 +343,7 @@
         <div class="sign-mode-tabs" role="tablist" aria-label="Recognition mode">
           <button type="button" class="sign-mode-tab active" role="tab" id="tab-sign-words" aria-selected="true" aria-controls="pane-sign-words">Sign Recognition</button>
           <button type="button" class="sign-mode-tab" role="tab" id="tab-sign-letters" aria-selected="false" aria-controls="pane-sign-letters">Fingerspelling (A–Z)</button>
+          <button type="button" class="sign-mode-tab" role="tab" id="tab-sign-catalog" aria-selected="false" aria-controls="pane-sign-catalog">Signs (62)</button>
         </div>
 
         <div class="sign-tab-body">
@@ -407,6 +408,19 @@
               <button type="button" class="btn btn-primary" id="spell-add-word-btn">Add Word</button>
               <button type="button" class="btn btn-danger-outline" id="spell-clear-btn">Clear</button>
             </div>
+          </div>
+
+          <div class="sign-panel-pane" id="pane-sign-catalog" role="tabpanel" aria-labelledby="tab-sign-catalog">
+            <div class="section-head-row">
+              <span class="micro-label">Trained gesture vocabulary</span>
+              <span class="badge mono" id="catalog-count-badge">62 signs</span>
+            </div>
+            <div class="catalog-filters" role="group" aria-label="Filter trained signs">
+              <button type="button" class="catalog-filter-btn active" data-catalog-filter="all" aria-pressed="true">All (62)</button>
+              <button type="button" class="catalog-filter-btn" data-catalog-filter="two" aria-pressed="false">Two-Hand (22)</button>
+              <button type="button" class="catalog-filter-btn" data-catalog-filter="one" aria-pressed="false">One-Hand (40)</button>
+            </div>
+            <div class="sign-catalog-list" id="sign-catalog-list" role="list" aria-label="Supported one-hand and two-hand signs"></div>
           </div>
         </div>
 
@@ -737,14 +751,14 @@
 
   <div id="toast-stack" class="toast-stack" aria-live="polite" aria-relevant="additions"></div>
 
-  <script src="/js/data.js?v=20261231d" defer></script>
-  <script src="/js/config.js?v=20261231d" defer></script>
-  <script src="/js/api.js?v=20261231d" defer></script>
-  <script src="/js/tts.js?v=20261231d" defer></script>
-  <script src="/js/ui.js?v=20261231d" defer></script>
-  <script src="/js/home.js?v=20261231d" defer></script>
-  <script src="/js/sign.js?v=20261231d" defer></script>
-  <script src="/js/braille.js?v=20261231d" defer></script>
-  <script src="/js/main.js?v=20261231d" defer></script>
+  <script src="/js/data.js?v=20261231e" defer></script>
+  <script src="/js/config.js?v=20261231e" defer></script>
+  <script src="/js/api.js?v=20261231e" defer></script>
+  <script src="/js/tts.js?v=20261231e" defer></script>
+  <script src="/js/ui.js?v=20261231e" defer></script>
+  <script src="/js/home.js?v=20261231e" defer></script>
+  <script src="/js/sign.js?v=20261231e" defer></script>
+  <script src="/js/braille.js?v=20261231e" defer></script>
+  <script src="/js/main.js?v=20261231e" defer></script>
 </body>
 </html>
