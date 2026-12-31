@@ -8,23 +8,34 @@ document.addEventListener('DOMContentLoaded', () => {
   window.TransifySign.init();
   window.TransifyBraille.init();
 
-  // Probe backend availability silently on load
-  if (window.TransifyAPI && typeof window.TransifyAPI.probeBackend === 'function') {
-    window.TransifyAPI.probeBackend().catch(() => {});
+  // Warm up backend silently on load and reflect real readiness on Home badge
+  if (window.TransifyAPI && typeof window.TransifyAPI.warmUpBackend === 'function') {
+    window.TransifyAPI.warmUpBackend((state) => {
+      const badge = document.querySelector('.folio-status-badge');
+      const label = badge?.querySelector('span');
+      if (!badge || !label) return;
+      if (state === 'online') {
+        badge.className = 'badge badge-confirmed folio-status-badge';
+        label.textContent = 'SYSTEM READY';
+      } else if (state === 'warming') {
+        badge.className = 'badge badge-analyzing folio-status-badge';
+        label.textContent = 'CONNECTING…';
+      } else {
+        badge.className = 'badge badge-danger folio-status-badge';
+        label.textContent = 'SERVER SLEEPING';
+      }
+    }).catch(() => {});
   }
 
   window.TransifyUI.initRouter((route) => {
-    // Sync sliding pill indicators when a hidden view becomes visible
     requestAnimationFrame(() => {
       window.TransifyUI.syncNavSlider?.();
       if (route === 'sign') window.TransifySign.syncTabSlider?.();
       if (route === 'braille') window.TransifyBraille.syncTabSlider?.();
     });
-    // Stop active Sign webcam cleanly if user navigates away
     if (route !== 'sign' && window.TransifySign.isStreaming) {
       window.TransifySign.stopCamera();
     }
-    // Close Braille camera modal if user navigates away
     if (route !== 'braille') {
       window.TransifyBraille.closeCameraModal();
     }

@@ -12,6 +12,8 @@ import sys
 import time
 import math
 import base64
+import threading
+from collections import OrderedDict
 from typing import Dict, Any, List, Optional, Tuple, Union
 import numpy as np
 import cv2
@@ -184,6 +186,33 @@ ASL_EXPRESSIONS: Dict[str, Dict[str, str]] = {
 EXPRESSIVE_SIGNS: Dict[str, Dict[str, str]] = BDSL_EXPRESSIONS
 
 
+class _SignSessionState:
+    """Isolated per-session state so concurrent users/tabs never wipe each other's votes."""
+
+    def __init__(self):
+        self.stabilizer = PredictionStabilizer(window_size=5, required_votes=3, confidence_threshold=0.60)
+        self.composer = TextComposer()
+        self.last_confirmed_letter = ""
+        self.last_confirmed_word = ""
+        self.prev_wrist: Optional[Tuple[float, float]] = None
+        self.motion_history: List[float] = []
+        self.ambiguity_counter = 0
+        self.ambiguity_start_time = 0.0
+        self.last_access = time.time()
+        self.lock = threading.Lock()
+
+    def reset(self):
+        self.stabilizer.reset()
+        self.composer.clear()
+        self.last_confirmed_letter = ""
+        self.last_confirmed_word = ""
+        self.prev_wrist = None
+        self.motion_history.clear()
+        self.ambiguity_counter = 0
+        self.ambiguity_start_time = 0.0
+        self.last_access = time.time()
+
+
 class LiveSignFrameProcessor:
     """
     Real-time dual-engine vision processor:
@@ -191,39 +220,71 @@ class LiveSignFrameProcessor:
       - ASL Model: Interprets signs according to American Sign Language (SignFrame AI CNN).
       - Unified Translation Layer: Converts recognized concept into English Text & Speech.
       - 98% Decision Gateway: Local Model (>= 98%) vs MCP Fallback (< 98%).
+      - Per-session LRU isolation so concurrent tabs/users never reset each other.
     """
+    MAX_SESSIONS = 128
 
     def __init__(self):
         self.hand_tracker = HandTracker()
         self.predictor = SignPredictor()
         self.fingerspelling = FingerspellingRecognizer()
         self.hagrid_recognizer = HaGRIDRecognizer()
-        self.stabilizer = PredictionStabilizer(window_size=5, required_votes=3, confidence_threshold=0.60)
-        self.composer = TextComposer()
         self.mcp_resolver = MCPSignResolver()
         self.frame_count = 0
-        self.last_confirmed_letter = ""
-        self.last_confirmed_word = ""
-        self.prev_wrist: Optional[Tuple[float, float]] = None
-        self.motion_history: List[float] = []
-
-        # Confused model disambiguation gateway tracking
-        self.ambiguity_counter = 0
-        self.ambiguity_start_time = 0.0
         self.confusion_delay_sec = 2.0  # Increased delay time before shifting to MCP
         self.min_confusion_frames = 8    # Minimum consecutive confused frames
 
-    def reset(self):
-        """Resets stabilization history and text composer."""
-        self.stabilizer.reset()
-        self.composer.clear()
+        self._session_lock = threading.Lock()
+        self._sessions: "OrderedDict[str, _SignSessionState]" = OrderedDict()
+        default_session = self._get_session("default")
+        # Backward-compatible aliases pointing to the default session
+        self.stabilizer = default_session.stabilizer
+        self.composer = default_session.composer
         self.last_confirmed_letter = ""
         self.last_confirmed_word = ""
-        self.prev_wrist = None
-        self.motion_history.clear()
-        self.fingerspelling._tip_history.clear()
+        self.prev_wrist: Optional[Tuple[float, float]] = None
+        self.motion_history: List[float] = default_session.motion_history
         self.ambiguity_counter = 0
         self.ambiguity_start_time = 0.0
+
+    def _get_session(self, session_id: Optional[str] = "default") -> _SignSessionState:
+        sid = (session_id or "default").strip()[:64] or "default"
+        with self._session_lock:
+            session = self._sessions.get(sid)
+            if session is None:
+                session = _SignSessionState()
+                self._sessions[sid] = session
+                while len(self._sessions) > self.MAX_SESSIONS:
+                    evict_key = next(iter(self._sessions))
+                    if evict_key == "default" and len(self._sessions) > 1:
+                        self._sessions.move_to_end("default")
+                        evict_key = next(iter(self._sessions))
+                    self._sessions.pop(evict_key, None)
+            else:
+                self._sessions.move_to_end(sid)
+            session.last_access = time.time()
+            return session
+
+    def reset(self, session_id: Optional[str] = None):
+        """Resets stabilization history and text composer for a session (or '*' for all)."""
+        if session_id == "*":
+            with self._session_lock:
+                for s in self._sessions.values():
+                    with s.lock:
+                        s.reset()
+            self.fingerspelling._tip_history.clear()
+            return
+        sid = (session_id or "default").strip()[:64] or "default"
+        session = self._get_session(sid)
+        with session.lock:
+            session.reset()
+        if sid == "default":
+            self.last_confirmed_letter = ""
+            self.last_confirmed_word = ""
+            self.prev_wrist = None
+            self.ambiguity_counter = 0
+            self.ambiguity_start_time = 0.0
+            self.fingerspelling._tip_history.clear()
 
     def _get_finger_states(self, landmarks) -> Tuple[bool, bool, bool, bool, bool]:
         """Calculates extension of (thumb, index, middle, ring, pinky)."""
@@ -238,24 +299,25 @@ class LiveSignFrameProcessor:
         pinky_ext = d(20, 0) > d(18, 0) * 1.15
         return thumb_ext, index_ext, middle_ext, ring_ext, pinky_ext
 
-    def _get_kinematic_speed(self, landmarks) -> float:
-        """Calculates smoothed wrist velocity."""
+    def _get_kinematic_speed(self, landmarks, session: Optional[_SignSessionState] = None) -> float:
+        """Calculates smoothed wrist velocity for a given session."""
         if not landmarks or len(landmarks) < 21:
             return 0.0
+        sess = session or self._get_session("default")
         wrist = landmarks[0]
         cur_x, cur_y = wrist.x, wrist.y
         dx, dy = 0.0, 0.0
-        if self.prev_wrist is not None:
-            dx = cur_x - self.prev_wrist[0]
-            dy = cur_y - self.prev_wrist[1]
-        self.prev_wrist = (cur_x, cur_y)
+        if sess.prev_wrist is not None:
+            dx = cur_x - sess.prev_wrist[0]
+            dy = cur_y - sess.prev_wrist[1]
+        sess.prev_wrist = (cur_x, cur_y)
         speed = math.hypot(dx, dy)
-        self.motion_history.append(speed)
-        if len(self.motion_history) > 10:
-            self.motion_history.pop(0)
-        return float(np.mean(self.motion_history))
+        sess.motion_history.append(speed)
+        if len(sess.motion_history) > 10:
+            sess.motion_history.pop(0)
+        return float(np.mean(sess.motion_history))
 
-    def _check_bdsl_sign(self, landmarks, frame_shape: Tuple[int, int, Any]) -> Optional[Tuple[str, float, Dict[str, str]]]:
+    def _check_bdsl_sign(self, landmarks, frame_shape: Tuple[int, int, Any], session: Optional[_SignSessionState] = None) -> Optional[Tuple[str, float, Dict[str, str]]]:
         """
         Classifies hand signs against the Bangladesh Sign Language (BdSL) model rules.
         Returns (sign_label, confidence, metadata) or None.
@@ -264,7 +326,7 @@ class LiveSignFrameProcessor:
             return None
 
         t, i, m, r, p = self._get_finger_states(landmarks)
-        mean_speed = self._get_kinematic_speed(landmarks)
+        mean_speed = self._get_kinematic_speed(landmarks, session)
         wrist = landmarks[0]
 
         def dist_pts(a, b):
@@ -312,7 +374,7 @@ class LiveSignFrameProcessor:
 
         return None
 
-    def _check_asl_sign(self, landmarks, frame_shape: Tuple[int, int, Any]) -> Optional[Tuple[str, float, Dict[str, str]]]:
+    def _check_asl_sign(self, landmarks, frame_shape: Tuple[int, int, Any], session: Optional[_SignSessionState] = None) -> Optional[Tuple[str, float, Dict[str, str]]]:
         """
         Classifies hand signs against American Sign Language (ASL) expressive word vocabulary.
         Returns (sign_label, confidence, metadata) or None.
@@ -321,7 +383,7 @@ class LiveSignFrameProcessor:
             return None
 
         t, i, m, r, p = self._get_finger_states(landmarks)
-        mean_speed = self._get_kinematic_speed(landmarks)
+        mean_speed = self._get_kinematic_speed(landmarks, session)
         wrist = landmarks[0]
 
         def dist_pts(a, b):
@@ -376,7 +438,8 @@ class LiveSignFrameProcessor:
         confidence: float,
         model_name: str,
         top_candidates: Optional[List[Dict[str, Any]]] = None,
-        gloss_hint: str = ""
+        gloss_hint: str = "",
+        session: Optional[_SignSessionState] = None
     ) -> Tuple[str, float, Dict[str, Any]]:
         """
         User Specification Gateway:
@@ -384,14 +447,15 @@ class LiveSignFrameProcessor:
         2. When two signs or letters have a clash / almost the same accuracy (margin < 0.15 or low confidence),
            shift to MCP Server Agent to resolve the confusion and make the tie-breaker decision!
         """
+        sess = session or self._get_session("default")
         top_candidates = top_candidates or [{"label": predicted_label, "confidence": confidence}]
         top1_label = predicted_label
         top1_conf = float(confidence)
 
         # Case 1: Trained model accuracy >= 96% -> Trained model answers directly!
         if not self.mcp_resolver.is_low_confidence(top1_conf):
-            self.ambiguity_counter = 0
-            self.ambiguity_start_time = 0.0
+            sess.ambiguity_counter = 0
+            sess.ambiguity_start_time = 0.0
             engine_info = {
                 "engine": "LOCAL_CUSTOM_MODEL",
                 "source": f"{model_name} (Trained AI Model)",
@@ -404,7 +468,7 @@ class LiveSignFrameProcessor:
             return top1_label, top1_conf, engine_info
 
         # Case 2: Trained model confidence < 96% -> Silently engage internal MCP Server / ChatGPT / Gemini resolver
-        self.ambiguity_counter += 1
+        sess.ambiguity_counter += 1
         mcp_res = self.mcp_resolver.resolve(
             candidate_label=top1_label,
             confidence=top1_conf,
@@ -431,20 +495,28 @@ class LiveSignFrameProcessor:
         image_b64: str,
         mode: str = "expressions",
         language_mode: str = "asl",
-        roi: Optional[List[float]] = None
+        roi: Optional[List[float]] = None,
+        session_id: Optional[str] = "default"
     ) -> Dict[str, Any]:
         """Wrapper that attaches geometric hand landmarks and finger states to frame results."""
-        self._current_landmarks_payload = None
-        self._current_finger_states = None
-        self._current_frame_dims = None
-        res = self._process_frame_inner(image_b64, mode=mode, language_mode=language_mode, roi=roi)
+        session = self._get_session(session_id)
+        extras: Dict[str, Any] = {}
+        with session.lock:
+            res = self._process_frame_inner(
+                image_b64,
+                mode=mode,
+                language_mode=language_mode,
+                roi=roi,
+                session=session,
+                extras=extras,
+            )
         if isinstance(res, dict) and res.get("hand_detected"):
-            if self._current_landmarks_payload is not None:
-                res["landmarks"] = self._current_landmarks_payload
-            if self._current_finger_states is not None:
-                res["finger_states"] = self._current_finger_states
-            if self._current_frame_dims is not None:
-                res["frame_dims"] = self._current_frame_dims
+            if extras.get("landmarks") is not None:
+                res["landmarks"] = extras["landmarks"]
+            if extras.get("finger_states") is not None:
+                res["finger_states"] = extras["finger_states"]
+            if extras.get("frame_dims") is not None:
+                res["frame_dims"] = extras["frame_dims"]
         return res
 
     def _process_frame_inner(
@@ -452,8 +524,13 @@ class LiveSignFrameProcessor:
         image_b64: str,
         mode: str = "expressions",
         language_mode: str = "asl",
-        roi: Optional[List[float]] = None
+        roi: Optional[List[float]] = None,
+        session: Optional[_SignSessionState] = None,
+        extras: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
+        session = session or self._get_session("default")
+        if extras is None:
+            extras = {}
         """
         Processes real-time webcam frame snapshot according to the active language mode.
         - Primary mode 'asl': AI evaluates signs through the ASL Model (SignFrame CNN & ASL expressions).
@@ -521,13 +598,13 @@ class LiveSignFrameProcessor:
                         if len(detected_hands) > 1:
                             hand_landmarks_2 = detected_hands[1]
                         hand_bbox = get_hand_bbox(hand_landmarks, frame.shape, padding=0.25)
-                        self._current_landmarks_payload = [[round(float(p.x), 4), round(float(p.y), 4)] for p in hand_landmarks]
-                        self._current_frame_dims = [w, h]
+                        extras['landmarks'] = [[round(float(p.x), 4), round(float(p.y), 4)] for p in hand_landmarks]
+                        extras['frame_dims'] = [w, h]
                         try:
                             t_s, i_s, m_s, r_s, p_s = self.hagrid_recognizer._get_kinematic_finger_states(hand_landmarks)
-                            self._current_finger_states = [bool(t_s), bool(i_s), bool(m_s), bool(r_s), bool(p_s)]
+                            extras['finger_states'] = [bool(t_s), bool(i_s), bool(m_s), bool(r_s), bool(p_s)]
                         except Exception:
-                            self._current_finger_states = None
+                            extras['finger_states'] = None
                     else:
                         hand_outside_roi = True
                         hand_landmarks = None
@@ -574,9 +651,9 @@ class LiveSignFrameProcessor:
 
         # Strict Target Box & Face Rejection: When hand is not inside box, return IDLE / OUT_OF_ROI
         if hand_bbox is None:
-            self.stabilizer.reset()
-            self.ambiguity_counter = 0
-            self.ambiguity_start_time = 0.0
+            session.stabilizer.reset()
+            session.ambiguity_counter = 0
+            session.ambiguity_start_time = 0.0
             display_msg = "Move hand inside the guide box." if hand_outside_roi else "Show your hand inside the guide box."
             gloss_msg = "Move hand inside the highlighted box on camera" if hand_outside_roi else "Position your hand inside the highlighted box on camera"
             return {
@@ -609,7 +686,7 @@ class LiveSignFrameProcessor:
             # Check BdSL holistic expression vocabulary first (when not strictly fingerspelling)
             bdsl_match = None
             if hand_landmarks is not None and mode != "fingerspell":
-                bdsl_match = self._check_bdsl_sign(hand_landmarks, frame.shape)
+                bdsl_match = self._check_bdsl_sign(hand_landmarks, frame.shape, session=session)
 
             if bdsl_match:
                 sign_label, raw_conf, sign_meta = bdsl_match
@@ -636,7 +713,8 @@ class LiveSignFrameProcessor:
                         confidence=raw_conf,
                         top_candidates=[{"label": sign_label, "confidence": raw_conf}],
                         motion_energy=0.1,
-                        gloss_hint=gloss_str
+                        gloss_hint=gloss_str,
+                        session=session
                     )
                     final_word = mcp_res.get("label", sign_label)
                     final_conf = mcp_res.get("confidence", 0.99)
@@ -651,7 +729,7 @@ class LiveSignFrameProcessor:
                         "latency_ms": mcp_res.get("latency_ms", 3.0)
                     }
 
-                confirmed_word, votes, req_votes = self.stabilizer.update(final_word, final_conf)
+                confirmed_word, votes, req_votes = session.stabilizer.update(final_word, final_conf)
 
                 unified_translation = {
                     "source_language": "BdSL",
@@ -680,9 +758,7 @@ class LiveSignFrameProcessor:
                     "is_committed": bool(confirmed_word),
                     "is_confirmed": bool(confirmed_word),
                     "stable_letter": final_word,
-                    "composed_text": self.composer.text,
-                    "votes": votes,
-                    "required_votes": req_votes,
+                    "composed_text": session.composer.text,
                     "consensus_progress": f"{votes}/{req_votes}",
                     "hand_bbox": [int(v) for v in hand_bbox],
                     "engine_info": engine_info,
@@ -708,9 +784,10 @@ class LiveSignFrameProcessor:
                         confidence=raw_conf,
                         model_name="BdSL & HaGRID Model",
                         top_candidates=top_candidates,
-                        gloss_hint=gloss_str
+                        gloss_hint=gloss_str,
+                        session=session
                     )
-                    confirmed_word, votes, req_votes = self.stabilizer.update(final_word, final_conf)
+                    confirmed_word, votes, req_votes = session.stabilizer.update(final_word, final_conf)
                     if is_synthetic_test:
                         confirmed_word = final_word
                     analysis_pct = int(min(1.0, votes / req_votes) * 100)
@@ -737,7 +814,7 @@ class LiveSignFrameProcessor:
                             "is_committed": False,
                             "is_confirmed": False,
                             "stable_letter": "",
-                            "composed_text": self.composer.text,
+                            "composed_text": session.composer.text,
                             "consensus_progress": f"{votes}/{req_votes}",
                             "hand_bbox": [int(v) for v in hand_bbox],
                             "engine_info": engine_info,
@@ -772,7 +849,9 @@ class LiveSignFrameProcessor:
                         "is_confirmed": True,
                         "analysis_pct": 100,
                         "stable_letter": final_word,
-                        "composed_text": self.composer.text,
+                        "composed_text": session.composer.text,
+                        "votes": votes,
+                        "required_votes": req_votes,
                         "consensus_progress": f"{votes}/{req_votes}",
                         "hand_bbox": [int(v) for v in hand_bbox],
                         "engine_info": engine_info,
@@ -782,9 +861,9 @@ class LiveSignFrameProcessor:
 
             # If not a recognized holistic BdSL or HaGRID expression, and in expressions mode, remain READY
             if mode != "fingerspell" and not is_synthetic_test:
-                self.stabilizer.reset()
-                self.ambiguity_counter = 0
-                self.ambiguity_start_time = 0.0
+                session.stabilizer.reset()
+                session.ambiguity_counter = 0
+                session.ambiguity_start_time = 0.0
                 return {
                     "success": True,
                     "hand_detected": True,
@@ -858,10 +937,10 @@ class LiveSignFrameProcessor:
                     "latency_ms": mcp_res.get("latency_ms", 3.0)
                 }
 
-            confirmed_letter, votes, req_votes = self.stabilizer.update(final_letter, final_conf)
-            if confirmed_letter and confirmed_letter != self.last_confirmed_letter:
-                self.last_confirmed_letter = confirmed_letter
-                self.composer.append_letter(confirmed_letter)
+            confirmed_letter, votes, req_votes = session.stabilizer.update(final_letter, final_conf)
+            if confirmed_letter and confirmed_letter != session.last_confirmed_letter:
+                session.last_confirmed_letter = confirmed_letter
+                session.composer.append_letter(confirmed_letter)
 
             english_letter_text = f"Letter {final_letter}"
             unified_translation = {
@@ -891,7 +970,7 @@ class LiveSignFrameProcessor:
                 "is_committed": bool(confirmed_letter),
                 "is_confirmed": bool(confirmed_letter),
                 "stable_letter": confirmed_letter,
-                "composed_text": self.composer.text,
+                "composed_text": session.composer.text,
                 "votes": votes,
                 "required_votes": req_votes,
                 "consensus_progress": f"{votes}/{req_votes}",
@@ -927,10 +1006,11 @@ class LiveSignFrameProcessor:
                 confidence=raw_conf,
                 model_name="HaGRID Model",
                 top_candidates=top_candidates,
-                gloss_hint=gloss_str
+                gloss_hint=gloss_str,
+                        session=session
             )
 
-            confirmed_word, votes, req_votes = self.stabilizer.update(final_word, final_conf)
+            confirmed_word, votes, req_votes = session.stabilizer.update(final_word, final_conf)
             if is_synthetic_test:
                 confirmed_word = final_word
             analysis_progress = min(1.0, votes / req_votes)
@@ -960,7 +1040,7 @@ class LiveSignFrameProcessor:
                     "is_committed": False,
                     "is_confirmed": False,
                     "stable_letter": "",
-                    "composed_text": self.composer.text,
+                    "composed_text": session.composer.text,
                     "consensus_progress": f"{votes}/{req_votes}",
                     "hand_bbox": [int(v) for v in hand_bbox],
                     "engine_info": engine_info,
@@ -998,7 +1078,9 @@ class LiveSignFrameProcessor:
                 "is_confirmed": True,
                 "analysis_pct": 100,
                 "stable_letter": final_word,
-                "composed_text": self.composer.text,
+                "composed_text": session.composer.text,
+                "votes": votes,
+                "required_votes": req_votes,
                 "consensus_progress": f"{votes}/{req_votes}",
                 "hand_bbox": [int(v) for v in hand_bbox],
                 "engine_info": engine_info,
@@ -1011,7 +1093,7 @@ class LiveSignFrameProcessor:
         # Check ASL holistic words first if in expressions or general mode
         asl_match = None
         if hand_landmarks is not None and mode != "fingerspell":
-            asl_match = self._check_asl_sign(hand_landmarks, frame.shape)
+            asl_match = self._check_asl_sign(hand_landmarks, frame.shape, session=session)
 
         if asl_match:
             sign_label, raw_conf, sign_meta = asl_match
@@ -1024,10 +1106,11 @@ class LiveSignFrameProcessor:
                 confidence=raw_conf,
                 model_name="SignFrame AI ASL Model",
                 top_candidates=[{"label": sign_label, "confidence": raw_conf}],
-                gloss_hint=gloss_str
+                gloss_hint=gloss_str,
+                        session=session
             )
 
-            confirmed_word, votes, req_votes = self.stabilizer.update(final_word, final_conf)
+            confirmed_word, votes, req_votes = session.stabilizer.update(final_word, final_conf)
             if is_synthetic_test:
                 confirmed_word = final_word
             analysis_progress = min(1.0, votes / req_votes)
@@ -1056,9 +1139,7 @@ class LiveSignFrameProcessor:
                     "is_committed": False,
                     "is_confirmed": False,
                     "stable_letter": "",
-                    "composed_text": self.composer.text,
-                    "votes": votes,
-                    "required_votes": req_votes,
+                    "composed_text": session.composer.text,
                     "consensus_progress": f"{votes}/{req_votes}",
                     "hand_bbox": [int(v) for v in hand_bbox],
                     "engine_info": engine_info,
@@ -1095,7 +1176,9 @@ class LiveSignFrameProcessor:
                 "is_confirmed": True,
                 "analysis_pct": 100,
                 "stable_letter": final_word,
-                "composed_text": self.composer.text,
+                "composed_text": session.composer.text,
+                "votes": votes,
+                "required_votes": req_votes,
                 "consensus_progress": f"{votes}/{req_votes}",
                 "hand_bbox": [int(v) for v in hand_bbox],
                 "engine_info": engine_info,
@@ -1106,9 +1189,9 @@ class LiveSignFrameProcessor:
         # If in expressions or sentence mode and no gesture was matched:
         # DO NOT fall through to the 24-class letter CNN! Hand is waiting / READY!
         if mode != "fingerspell" and not is_synthetic_test:
-            self.stabilizer.update(None, 0.0)
-            self.ambiguity_counter = 0
-            self.ambiguity_start_time = 0.0
+            session.stabilizer.update(None, 0.0)
+            session.ambiguity_counter = 0
+            session.ambiguity_start_time = 0.0
             return {
                 "success": True,
                 "hand_detected": True,
@@ -1187,7 +1270,7 @@ class LiveSignFrameProcessor:
                 "is_committed": False,
                 "is_confirmed": False,
                 "stable_letter": "",
-                "composed_text": self.composer.text,
+                "composed_text": session.composer.text,
                 "consensus_progress": "0/12",
                 "hand_bbox": [int(v) for v in hand_bbox],
                 "engine_info": {"engine": "SignFrame AI CNN", "notes": "Hand shape transitioning."},
@@ -1203,11 +1286,12 @@ class LiveSignFrameProcessor:
             confidence=raw_conf,
             model_name="SignFrame AI CNN ASL Model",
             top_candidates=top_candidates,
-            gloss_hint=f"ASL Letter {predicted_letter}"
+            gloss_hint=f"ASL Letter {predicted_letter}",
+            session=session
         )
 
         # Prediction Stabilization (Analysis phase verification)
-        confirmed_letter, votes, req_votes = self.stabilizer.update(final_letter, final_conf)
+        confirmed_letter, votes, req_votes = session.stabilizer.update(final_letter, final_conf)
         if is_synthetic_test:
             confirmed_letter = final_letter
         analysis_progress = min(1.0, votes / req_votes)
@@ -1236,7 +1320,9 @@ class LiveSignFrameProcessor:
                 "is_committed": False,
                 "is_confirmed": False,
                 "stable_letter": "",
-                "composed_text": self.composer.text,
+                "composed_text": session.composer.text,
+                "votes": votes,
+                "required_votes": req_votes,
                 "consensus_progress": f"{votes}/{req_votes}",
                 "hand_bbox": [int(v) for v in hand_bbox],
                 "engine_info": engine_info,
@@ -1244,9 +1330,9 @@ class LiveSignFrameProcessor:
                 "latency_ms": round((time.time() - t0) * 1000, 2)
             }
 
-        if confirmed_letter and confirmed_letter != self.last_confirmed_letter:
-            self.last_confirmed_letter = confirmed_letter
-            self.composer.append_letter(confirmed_letter)
+        if confirmed_letter and confirmed_letter != session.last_confirmed_letter:
+            session.last_confirmed_letter = confirmed_letter
+            session.composer.append_letter(confirmed_letter)
 
         english_letter_text = f"Letter {final_letter}"
         unified_translation = {
@@ -1278,7 +1364,9 @@ class LiveSignFrameProcessor:
             "is_confirmed": True,
             "analysis_pct": 100,
             "stable_letter": confirmed_letter,
-            "composed_text": self.composer.text,
+            "composed_text": session.composer.text,
+            "votes": votes,
+            "required_votes": req_votes,
             "consensus_progress": f"{votes}/{req_votes}",
             "hand_bbox": [int(v) for v in hand_bbox],
             "engine_info": engine_info,

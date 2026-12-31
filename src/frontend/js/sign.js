@@ -24,6 +24,7 @@ window.TransifySign = {
 
   lastLandmarks: null,
   lastFingerStates: null,
+  lastFrameDims: null,
   lastStatus: 'IDLE',
   lastConfirmedWord: '',
   lastConfirmedConf: 0,
@@ -32,10 +33,12 @@ window.TransifySign = {
   spelledWord: '',
   sentenceTokens: [],
   smoothedSentence: '',
+  sessionId: 'default',
 
   RING_CIRC: 238.76,
 
   init() {
+    this.sessionId = 's_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
     this.videoEl = document.getElementById('sign-video');
     this.canvasEl = document.getElementById('sign-canvas');
     if (this.canvasEl) this.ctx = this.canvasEl.getContext('2d');
@@ -128,10 +131,17 @@ window.TransifySign = {
     });
     document.getElementById('clear-sentence-btn')?.addEventListener('click', () => this.clearSentence());
 
-    // Escape exits CSS fullscreen fallback
+    // Escape exits CSS fullscreen fallback; Space/Enter resumes after one-shot confirmation
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && this.isFullscreen && !document.fullscreenElement) {
         this.setFullscreen(false);
+        return;
+      }
+      if (this.isHolding && (e.code === 'Space' || e.key === 'Enter')) {
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
+        e.preventDefault();
+        this.resumeNextMove();
       }
     });
   },
@@ -152,6 +162,13 @@ window.TransifySign = {
     lPane?.classList.toggle('active', !isWords);
     requestAnimationFrame(() => this.syncTabSlider());
 
+    // Reset per-session consensus votes so stale frames do not carry across modes
+    if (this.isStreaming) {
+      window.TransifyAPI.resetSign(this.sessionId);
+      this.setSegments(0, false);
+      this.setRoiState('idle');
+    }
+
     window.TransifyUI.announce(isWords ? 'Switched to Sign word mode' : 'Switched to Letters A to Z mode');
   },
 
@@ -160,7 +177,7 @@ window.TransifySign = {
     this.lexicon = lang;
     try { localStorage.setItem('transify_sign_lexicon', lang); } catch (_) {}
     this.applyLexiconUI();
-    window.TransifyAPI.resetSign();
+    window.TransifyAPI.resetSign(this.sessionId);
     window.TransifyUI.toast(`Sign lexicon set to ${lang.toUpperCase()}`, 'info');
   },
 
@@ -252,6 +269,7 @@ window.TransifySign = {
       this.setStatus('ready', 'Show your hand in the box');
       this.setStatusLine('Camera active — hold hand steadily inside the guide box.');
       window.TransifyUI.toast(`Camera started (${this.lexicon.toUpperCase()} tracking).`, 'success');
+      window.TransifyAPI.resetSign(this.sessionId);
 
       this.startLoops();
     } catch (_) {
@@ -321,28 +339,35 @@ window.TransifySign = {
 
       this.isProcessing = true;
       try {
+        const vw = this.videoEl.videoWidth || 640;
+        const vh = this.videoEl.videoHeight || 480;
+        const capW = Math.min(640, vw);
+        const capH = Math.max(180, Math.round(capW * (vh / vw)));
         if (!this.offscreenCanvas) {
           this.offscreenCanvas = document.createElement('canvas');
-          this.offscreenCanvas.width = 480;
-          this.offscreenCanvas.height = 360;
           this.offscreenCtx = this.offscreenCanvas.getContext('2d');
         }
-        this.offscreenCtx.drawImage(this.videoEl, 0, 0, 480, 360);
-        const image_b64 = this.offscreenCanvas.toDataURL('image/jpeg', 0.68);
-        const roi = this.roiMode === 'full' ? [0, 0, 1, 1] : [0.1, 0.1, 0.9, 0.9];
+        if (this.offscreenCanvas.width !== capW || this.offscreenCanvas.height !== capH) {
+          this.offscreenCanvas.width = capW;
+          this.offscreenCanvas.height = capH;
+        }
+        this.offscreenCtx.drawImage(this.videoEl, 0, 0, capW, capH);
+        const image_b64 = this.offscreenCanvas.toDataURL('image/jpeg', 0.72);
+        const roi = this.roiMode === 'full' ? [0.0, 0.0, 1.0, 1.0] : [0.06, 0.04, 0.94, 0.96];
 
         const data = await window.TransifyAPI.processSignFrame({
           image_b64,
           mode: this.isLettersTab() ? 'fingerspell' : 'expressions',
           language_mode: this.lexicon,
-          roi
+          roi,
+          session_id: this.sessionId
         });
 
         this.handleFrameResult(data);
       } finally {
         this.isProcessing = false;
       }
-    }, 180);
+    }, 120);
   },
 
   isLettersTab() {
@@ -354,6 +379,14 @@ window.TransifySign = {
     if (data.rate_limited) {
       this.setStatus('analyzing', 'Pausing briefly…');
       this.setStatusLine('Rate limit reached — resuming shortly.');
+      return;
+    }
+    if (data.waking_up) {
+      this.lastStatus = 'IDLE';
+      this.setStatus('analyzing', 'Waking up AI server…');
+      this.setRoiState('idle');
+      this.setSegments(0, false);
+      this.setStatusLine(data.display_text || 'Waking up AI server (takes ~20–30s on first use)…');
       return;
     }
     if (!data.success) return;
@@ -370,19 +403,26 @@ window.TransifySign = {
     if (data.hand_detected && Array.isArray(data.landmarks)) {
       this.lastLandmarks = data.landmarks;
       this.lastFingerStates = Array.isArray(data.finger_states) ? data.finger_states : null;
+      this.lastFrameDims = Array.isArray(data.frame_dims) ? data.frame_dims : null;
     } else {
       this.lastLandmarks = null;
       this.lastFingerStates = null;
     }
 
-    if (data.status === 'CONFIRMED' && data.label) {
+    if (data.status === 'CONFIRMED' && data.label && data.label !== 'IDLE' && data.label !== 'ANALYZING') {
       const display = (data.display_text || data.label).replace(/_/g, ' ');
       const conf = Number(data.confidence || 0.98);
-      this.applyConfirmedWord(display, conf, data.gloss || data.label);
-      this.holdResult(display);
-      if (this.isLettersTab()) {
-        this.onLetterClick(data.label.charAt(0).toUpperCase());
+      if (this.isLettersTab() || data.is_word === false) {
+        const ch = String(data.letter || data.label).charAt(0).toUpperCase();
+        this.applyConfirmedWord(display, conf, data.gloss || `Letter ${ch}`);
+        this.holdResult(ch, true);
+        if (ch && /^[A-Z]$/.test(ch)) {
+          this.spelledWord += ch;
+          this.renderSpelledWord();
+        }
       } else {
+        this.applyConfirmedWord(display, conf, data.gloss || data.label);
+        this.holdResult(display, false);
         this.addToken(display);
       }
     } else if (data.status === 'ANALYZING' || data.status === 'DEBOUNCING') {
@@ -393,12 +433,30 @@ window.TransifySign = {
         votes = parseInt(parts[0], 10) || 1;
         reqVotes = parseInt(parts[1], 10) || 3;
       }
-      if (!votes) votes = 2;
+      if (!votes) votes = 1;
+      const cand = data.candidate_label ? String(data.candidate_label).replace(/_/g, ' ') : '';
+      const pct = Math.min(99, Math.round((votes / reqVotes) * 100));
       this.lastStatus = 'ANALYZING';
-      this.setStatus('analyzing', 'Analyzing — hold steady');
+      this.setStatus('analyzing', cand ? `Analyzing ${cand}…` : 'Analyzing — hold steady');
       this.setRoiState('analyzing');
       this.setSegments(Math.min(2, votes), false);
-      this.setStatusLine(`Matching frame ${votes} of ${reqVotes}`);
+      this.setStatusLine(cand ? `Analyzing ${cand} — hold steady (${votes} of ${reqVotes})` : `Matching frame ${votes} of ${reqVotes}`);
+
+      // Animate partial ring & candidate readout during analysis
+      const ring = document.getElementById('confidence-ring');
+      const confPct = document.getElementById('pred-conf-pct');
+      const rawConf = Number(data.confidence || 0);
+      if (ring && rawConf > 0) {
+        ring.style.strokeDashoffset = String(this.RING_CIRC * (1 - Math.min(1, rawConf * (votes / reqVotes))));
+        ring.style.stroke = 'var(--accent)';
+      }
+      if (confPct && rawConf > 0) {
+        confPct.textContent = `${Math.round(rawConf * 100)}%`;
+      }
+      const hudWord = document.getElementById('hud-word');
+      const hudConf = document.getElementById('hud-conf');
+      if (hudWord) hudWord.textContent = cand || 'Analyzing…';
+      if (hudConf) hudConf.textContent = `${pct}%`;
     } else if (data.status === 'OUT_OF_ROI') {
       this.lastStatus = 'IDLE';
       this.setStatus('ready', 'Move hand inside guide');
@@ -413,14 +471,10 @@ window.TransifySign = {
       this.setStatusLine('Hand detected — form a sign.');
     } else {
       this.lastStatus = 'IDLE';
-      this.setStatus('ready', data.offline ? 'Backend offline' : 'Show your hand');
+      this.setStatus('ready', 'Show your hand');
       this.setRoiState('idle');
       this.setSegments(0, false);
-      if (data.offline) {
-        this.setStatusLine('Backend is offline or waking up. Use the A–Z tab meanwhile.');
-      } else {
-        this.setStatusLine('Hold your hand inside the guide box.');
-      }
+      this.setStatusLine('Hold your hand inside the guide box.');
     }
   },
 
@@ -483,14 +537,16 @@ window.TransifySign = {
     window.TransifyUI.announce(`Recognized sign: ${word}, ${pct} percent sure.`);
   },
 
-  holdResult(word) {
+  holdResult(label, isLetter = false) {
     this.isHolding = true;
     if (this.videoEl && !this.videoEl.paused) {
       try { this.videoEl.pause(); } catch (_) {}
     }
     const overlay = document.getElementById('sign-next-move-overlay');
     const lbl = document.getElementById('sign-next-move-label');
-    if (lbl) lbl.textContent = `✓ Sign: ${word}`;
+    const btn = document.getElementById('btn-next-move');
+    if (lbl) lbl.textContent = isLetter ? `✓ Letter: ${label}` : `✓ Sign: ${label}`;
+    if (btn) btn.textContent = 'Next sign (Space)';
     if (overlay) overlay.style.display = 'flex';
   },
 
@@ -500,7 +556,7 @@ window.TransifySign = {
     if (this.videoEl && this.isStreaming && this.videoEl.paused) {
       try { await this.videoEl.play(); } catch (_) {}
     }
-    await window.TransifyAPI.resetSign();
+    await window.TransifyAPI.resetSign(this.sessionId);
     this.setRoiState('idle');
     this.setSegments(0, false);
     this.setStatus('ready', 'Show your hand in the box');
@@ -522,8 +578,8 @@ window.TransifySign = {
     if (!this.lastLandmarks || this.lastLandmarks.length < 21) return;
 
     const confirmed = this.lastStatus === 'CONFIRMED';
-    const vw = this.videoEl.videoWidth || 640;
-    const vh = this.videoEl.videoHeight || 480;
+    const vw = this.videoEl.videoWidth || (this.lastFrameDims ? this.lastFrameDims[0] : 640);
+    const vh = this.videoEl.videoHeight || (this.lastFrameDims ? this.lastFrameDims[1] : 480);
     const scale = Math.max(w / vw, h / vh);
     const drawW = vw * scale;
     const drawH = vh * scale;
@@ -639,13 +695,13 @@ window.TransifySign = {
     if (!letter || letter.length !== 1) return;
     this.spelledWord += letter.toUpperCase();
     this.renderSpelledWord();
-    window.TransifyAPI.fingerspell({ direct_letter: letter.toUpperCase() });
+    window.TransifyAPI.fingerspell({ direct_letter: letter.toUpperCase(), session_id: this.sessionId });
   },
 
   backspaceLetter() {
     this.spelledWord = this.spelledWord.slice(0, -1);
     this.renderSpelledWord();
-    window.TransifyAPI.fingerspell({ direct_letter: 'DELETE' });
+    window.TransifyAPI.fingerspell({ direct_letter: 'DELETE', session_id: this.sessionId });
   },
 
   commitSpelledWord() {
@@ -658,14 +714,14 @@ window.TransifySign = {
     this.addToken(formatted);
     this.spelledWord = '';
     this.renderSpelledWord();
-    window.TransifyAPI.fingerspell({ direct_letter: 'SPACE' });
+    window.TransifyAPI.fingerspell({ direct_letter: 'SPACE', session_id: this.sessionId });
     window.TransifyUI.toast(`Added "${formatted}" to sentence.`, 'success');
   },
 
   clearSpelledWord() {
     this.spelledWord = '';
     this.renderSpelledWord();
-    window.TransifyAPI.resetFingerspell();
+    window.TransifyAPI.resetFingerspell(this.sessionId);
     window.TransifyUI.toast('Spelling buffer cleared.', 'info');
   },
 
@@ -693,7 +749,7 @@ window.TransifySign = {
     this.sentenceTokens = [];
     this.smoothedSentence = '';
     this.renderSentence();
-    window.TransifyAPI.resetSentence();
+    window.TransifyAPI.resetSentence(this.sessionId);
     window.TransifyUI.toast('Sentence cleared.', 'info');
   },
 
@@ -705,7 +761,7 @@ window.TransifySign = {
       return;
     }
     this.smoothTimer = setTimeout(async () => {
-      const res = await window.TransifyAPI.smoothSentence(this.sentenceTokens);
+      const res = await window.TransifyAPI.smoothSentence(this.sentenceTokens, this.sessionId);
       this.smoothedSentence = (res && res.sentence) ? res.sentence : window.TransifyAPI.localSmoothSentence(this.sentenceTokens);
       this.renderSentenceText();
     }, 280);

@@ -246,6 +246,50 @@ fingerspelling_assembler = FingerspellingWordAssembler()
 sentence_builder = SentenceBuilder()
 live_sign_processor = LiveSignFrameProcessor()
 
+from collections import OrderedDict
+import threading
+
+_AUX_LOCK = threading.Lock()
+_FS_ASSEMBLERS: "OrderedDict[str, FingerspellingWordAssembler]" = OrderedDict({"default": fingerspelling_assembler})
+_SENTENCE_BUILDERS: "OrderedDict[str, SentenceBuilder]" = OrderedDict({"default": sentence_builder})
+_MAX_AUX_SESSIONS = 128
+
+
+def _get_fs_assembler(session_id: Optional[str] = "default") -> FingerspellingWordAssembler:
+    sid = (session_id or "default").strip()[:64] or "default"
+    with _AUX_LOCK:
+        inst = _FS_ASSEMBLERS.get(sid)
+        if inst is None:
+            inst = FingerspellingWordAssembler()
+            _FS_ASSEMBLERS[sid] = inst
+            while len(_FS_ASSEMBLERS) > _MAX_AUX_SESSIONS:
+                evict = next(iter(_FS_ASSEMBLERS))
+                if evict == "default" and len(_FS_ASSEMBLERS) > 1:
+                    _FS_ASSEMBLERS.move_to_end("default")
+                    evict = next(iter(_FS_ASSEMBLERS))
+                _FS_ASSEMBLERS.pop(evict, None)
+        else:
+            _FS_ASSEMBLERS.move_to_end(sid)
+        return inst
+
+
+def _get_sentence_builder(session_id: Optional[str] = "default") -> SentenceBuilder:
+    sid = (session_id or "default").strip()[:64] or "default"
+    with _AUX_LOCK:
+        inst = _SENTENCE_BUILDERS.get(sid)
+        if inst is None:
+            inst = SentenceBuilder()
+            _SENTENCE_BUILDERS[sid] = inst
+            while len(_SENTENCE_BUILDERS) > _MAX_AUX_SESSIONS:
+                evict = next(iter(_SENTENCE_BUILDERS))
+                if evict == "default" and len(_SENTENCE_BUILDERS) > 1:
+                    _SENTENCE_BUILDERS.move_to_end("default")
+                    evict = next(iter(_SENTENCE_BUILDERS))
+                _SENTENCE_BUILDERS.pop(evict, None)
+        else:
+            _SENTENCE_BUILDERS.move_to_end(sid)
+        return inst
+
 
 # --- Request Models ---
 
@@ -254,16 +298,23 @@ class ProcessFrameRequest(BaseModel):
     mode: Optional[str] = Field("expressions", description="expressions or fingerspell")
     language_mode: Optional[str] = Field("asl", description="asl or bdsl")
     roi: Optional[List[float]] = Field(None, description="Normalized ROI [x1, y1, x2, y2]")
+    session_id: Optional[str] = Field("default", max_length=64)
+
+
+class ResetRequest(BaseModel):
+    session_id: Optional[str] = Field("default", max_length=64)
 
 
 class FingerspellRequest(BaseModel):
     landmarks: Optional[List[List[float]]] = Field(None, max_length=42)
     direct_letter: Optional[str] = Field(None, max_length=16)
+    session_id: Optional[str] = Field("default", max_length=64)
 
 
 class SmoothSentenceRequest(BaseModel):
     tokens: List[str] = Field(..., max_length=64)
     speak_tts: Optional[bool] = False
+    session_id: Optional[str] = Field("default", max_length=64)
 
 
 class SignPredictRequest(BaseModel):
@@ -384,6 +435,7 @@ def process_webcam_frame(req: ProcessFrameRequest):
             mode=req.mode or "expressions",
             language_mode=req.language_mode or "asl",
             roi=req.roi,
+            session_id=req.session_id or "default",
         )
         if isinstance(res, dict) and not res.get("success") and "error" in res:
             logger.warning("Frame processing rejected: %s", res.pop("error", None))
@@ -401,17 +453,19 @@ def process_webcam_frame(req: ProcessFrameRequest):
 
 
 @app.post("/api/sign/reset", tags=["Hand Gesture"])
-def reset_sign_buffer():
+def reset_sign_buffer(req: Optional[ResetRequest] = None):
+    sid = (req.session_id if req and req.session_id else "default")
     sign_adapter.reset_buffer()
-    live_sign_processor.reset()
+    live_sign_processor.reset(session_id=sid)
     return {"success": True, "message": "Debounce buffer and tracking state reset."}
 
 
 @app.post("/api/sign/fingerspell", tags=["Hand Gesture"])
 def process_fingerspelling(req: FingerspellRequest):
+    assembler = _get_fs_assembler(req.session_id)
     if req.direct_letter:
         token = req.direct_letter.upper().strip()
-        state = fingerspelling_assembler.add_direct_letter(token)
+        state = assembler.add_direct_letter(token)
         meta = fingerspelling_recognizer.alphabet_meta.get(token, {})
         return {
             "success": True,
@@ -427,9 +481,9 @@ def process_fingerspelling(req: FingerspellRequest):
             raise HTTPException(status_code=400, detail="Landmarks must be a 21x3 coordinate array.")
         rec = fingerspelling_recognizer.classify_hand(arr)
         if rec["status"] == "CONFIRMED" and rec["letter"] != "UNKNOWN":
-            state = fingerspelling_assembler.add_frame_prediction(rec["letter"])
+            state = assembler.add_frame_prediction(rec["letter"])
         else:
-            state = fingerspelling_assembler.get_state()
+            state = assembler.get_state()
         return {
             "success": True,
             "letter": rec["letter"],
@@ -443,12 +497,13 @@ def process_fingerspelling(req: FingerspellRequest):
 
 
 @app.post("/api/sign/fingerspell/reset", tags=["Hand Gesture"])
-def reset_fingerspelling():
-    fingerspelling_assembler.clear()
+def reset_fingerspelling(req: Optional[ResetRequest] = None):
+    assembler = _get_fs_assembler(req.session_id if req else "default")
+    assembler.clear()
     return {
         "success": True,
         "message": "Fingerspelling word buffer cleared.",
-        "assembler_state": fingerspelling_assembler.get_state(),
+        "assembler_state": assembler.get_state(),
     }
 
 
@@ -459,15 +514,17 @@ def smooth_sign_sentence(req: SmoothSentenceRequest):
     cleaned = [t.strip()[:48] for t in req.tokens if t and t.strip()]
     if not cleaned:
         raise HTTPException(status_code=400, detail="Tokens list cannot be empty.")
-    res = sentence_builder.smooth_sentence(cleaned)
+    builder = _get_sentence_builder(req.session_id)
+    res = builder.smooth_sentence(cleaned)
     if req.speak_tts and res.get("sentence"):
         res["tts"] = tts_service.synthesize(res["sentence"])
     return res
 
 
 @app.post("/api/sign/sentence/reset", tags=["Hand Gesture"])
-def reset_sentence_tokens():
-    sentence_builder.clear()
+def reset_sentence_tokens(req: Optional[ResetRequest] = None):
+    builder = _get_sentence_builder(req.session_id if req else "default")
+    builder.clear()
     return {"success": True, "message": "Sentence accumulator cleared."}
 
 

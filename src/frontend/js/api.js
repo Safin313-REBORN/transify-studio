@@ -1,12 +1,11 @@
 /* ==========================================================================
-   Transify — API Client & Graceful Offline Fallback
-   Wired to all exact Hand Gesture, Braille, and TTS endpoints.
-   Detects standalone frontend preview once to avoid noisy 404 console spam.
+   Transify — API Client (Direct Live Backend + Cold-Start Handling)
+   Wired to all Hand Gesture, Braille, and TTS endpoints.
+   Never locks out real backend calls behind a short offline probe timeout.
    ========================================================================== */
 
 window.TransifyAPI = {
-  backendState: 'unknown', // 'unknown' | 'online' | 'offline'
-  lastProbeAt: 0,
+  backendState: 'unknown', // 'unknown' | 'warming' | 'online' | 'offline'
 
   resolveUrl(path) {
     const rawBase = (window.TRANSIFY_CONFIG && window.TRANSIFY_CONFIG.API_BASE_URL) || '';
@@ -15,36 +14,62 @@ window.TransifyAPI = {
     return `${base}${path.startsWith('/') ? path : '/' + path}`;
   },
 
+  async _fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(this.resolveUrl(url), { ...options, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  },
+
+  async warmUpBackend(onStatus = null) {
+    if (typeof onStatus === 'function') onStatus('warming');
+    this.backendState = 'warming';
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await this._fetchWithTimeout('/api/health', { method: 'GET' }, 45000);
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
+          this.backendState = 'online';
+          if (typeof onStatus === 'function') onStatus('online');
+          return true;
+        }
+      } catch (_) {
+        // Render free-tier cold start — retry briefly
+      }
+      if (attempt < 2) await new Promise(r => setTimeout(r, 2500));
+    }
+    this.backendState = 'offline';
+    if (typeof onStatus === 'function') onStatus('offline');
+    return false;
+  },
+
   async probeBackend() {
     if (this.backendState === 'online') return true;
-    const now = Date.now();
-    // Retry offline probe after 5 seconds in case server started after page load
-    if (this.backendState === 'offline' && now - this.lastProbeAt < 5000) return false;
-    this.lastProbeAt = now;
     try {
-      const controller = new AbortController();
-      const t = setTimeout(() => controller.abort(), 12000);
-      const res = await fetch(this.resolveUrl('/api/health'), { method: 'GET', signal: controller.signal });
-      clearTimeout(t);
+      const res = await this._fetchWithTimeout('/api/health', { method: 'GET' }, 25000);
       const ct = res.headers.get('content-type') || '';
       if (res.ok && ct.includes('application/json')) {
         this.backendState = 'online';
         return true;
       }
     } catch (_) {
-      // Transient failure or static preview mode
+      // Transient cold start or unreachable
     }
-    this.backendState = 'offline';
     return false;
   },
 
-  async requestJSON(url, options = {}) {
-    const online = await this.probeBackend();
-    if (!online) return null;
+  async requestJSON(url, options = {}, timeoutMs = 20000) {
     try {
-      const res = await fetch(this.resolveUrl(url), options);
+      const res = await this._fetchWithTimeout(url, options, timeoutMs);
       if (res.status === 429) {
         return { success: false, rate_limited: true };
+      }
+      if (res.status === 502 || res.status === 503 || res.status === 504) {
+        this.backendState = 'warming';
+        return { success: false, waking_up: true };
       }
       if (!res.ok) return null;
       this.backendState = 'online';
@@ -72,43 +97,50 @@ window.TransifyAPI = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
-    });
+    }, 15000);
     if (data) return data;
     return {
-      success: true,
+      success: false,
       hand_detected: false,
       in_roi: false,
-      status: 'IDLE',
-      display_text: 'Preview mode — backend offline. Use Quick Gesture Preview or Letters tab.',
-      offline: true
+      status: 'WAKING',
+      waking_up: true,
+      display_text: 'Waking up AI server (takes ~20–30s on first use)…'
     };
   },
 
-  async resetSign() {
-    await this.requestJSON('/api/sign/reset', { method: 'POST' });
+  async resetSign(sessionId = 'default') {
+    await this.requestJSON('/api/sign/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sessionId })
+    }, 10000);
     return { success: true };
   },
 
   async fingerspell(payload) {
-    const data = await this.requestJSON('/api/sign/fingerspell', {
+    return await this.requestJSON('/api/sign/fingerspell', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
-    });
-    return data;
+    }, 12000);
   },
 
-  async resetFingerspell() {
-    await this.requestJSON('/api/sign/fingerspell/reset', { method: 'POST' });
+  async resetFingerspell(sessionId = 'default') {
+    await this.requestJSON('/api/sign/fingerspell/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sessionId })
+    }, 10000);
     return { success: true };
   },
 
-  async smoothSentence(tokens) {
+  async smoothSentence(tokens, sessionId = 'default') {
     const data = await this.requestJSON('/api/sign/sentence/smooth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tokens, speak_tts: false })
-    });
+      body: JSON.stringify({ tokens, speak_tts: false, session_id: sessionId })
+    }, 15000);
     if (data && data.sentence) return data;
     return {
       success: true,
@@ -117,14 +149,17 @@ window.TransifyAPI = {
     };
   },
 
-  async resetSentence() {
-    await this.requestJSON('/api/sign/sentence/reset', { method: 'POST' });
+  async resetSentence(sessionId = 'default') {
+    await this.requestJSON('/api/sign/sentence/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sessionId })
+    }, 10000);
     return { success: true };
   },
 
   localSmoothSentence(tokens) {
     if (!tokens || !tokens.length) return '';
-    // Merge consecutive single letters into words
     const words = [];
     let letterBuf = '';
     for (const raw of tokens) {
@@ -151,22 +186,28 @@ window.TransifyAPI = {
 
   /* ---------- Braille Endpoints ---------- */
   async listBrailleSamples() {
-    const data = await this.requestJSON('/api/samples/braille');
+    const data = await this.requestJSON('/api/samples/braille', {}, 20000);
     if (data && Array.isArray(data.samples)) return data.samples;
     return window.TransifyData.brailleSamples;
   },
 
   async checkBrailleIQA(file) {
-    const online = await this.probeBackend();
-    if (online) {
+    for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const fd = new FormData();
         fd.append('file', file);
-        const res = await fetch(this.resolveUrl('/api/braille/iqa'), { method: 'POST', body: fd });
+        const res = await this._fetchWithTimeout('/api/braille/iqa', { method: 'POST', body: fd }, 45000);
+        if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt === 0) {
+          await new Promise(r => setTimeout(r, 3000));
+          continue;
+        }
         const ct = res.headers.get('content-type') || '';
         if (ct.includes('application/json')) {
           const payload = await res.json();
-          if (res.ok) return payload;
+          if (res.ok) {
+            this.backendState = 'online';
+            return payload;
+          }
           if (res.status === 400 || res.status === 413 || res.status === 415) {
             return {
               accepted: false,
@@ -177,14 +218,18 @@ window.TransifyAPI = {
             };
           }
         }
+        break;
       } catch (_) {
-        // Fallback below
+        if (attempt === 0) {
+          await new Promise(r => setTimeout(r, 2000));
+          continue;
+        }
       }
     }
     return this.computeLocalIQA(file);
   },
 
-  // Real canvas-based sharpness (Laplacian variance), brightness & resolution check
+  // Local canvas-based sharpness (Laplacian variance), brightness & resolution fallback
   computeLocalIQA(file) {
     return new Promise((resolve) => {
       const url = URL.createObjectURL(file);
@@ -214,7 +259,6 @@ window.TransifyAPI = {
         }
         const meanBrightness = sum / gray.length;
 
-        // Discrete Laplacian variance for blur estimation
         let lapSum = 0;
         let lapSqSum = 0;
         let count = 0;
@@ -270,19 +314,23 @@ window.TransifyAPI = {
   },
 
   async translateBraille(file, standard = 'ueb1', invertContrast = false) {
-    const online = await this.probeBackend();
-    if (online) {
+    for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const fd = new FormData();
         fd.append('file', file);
         fd.append('standard', standard);
         fd.append('invert_contrast', String(invertContrast));
         fd.append('speak_tts', 'false');
-        const res = await fetch(this.resolveUrl('/api/braille/translate'), { method: 'POST', body: fd });
+        const res = await this._fetchWithTimeout('/api/braille/translate', { method: 'POST', body: fd }, 45000);
+        if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt === 0) {
+          await new Promise(r => setTimeout(r, 3000));
+          continue;
+        }
         const ct = res.headers.get('content-type') || '';
         if (ct.includes('application/json')) {
           const payload = await res.json();
           if (res.ok || res.status === 422 || res.status === 400) {
+            if (res.ok) this.backendState = 'online';
             return payload;
           }
           if (res.status === 413 || res.status === 415 || res.status === 429) {
@@ -296,67 +344,35 @@ window.TransifyAPI = {
             };
           }
         }
+        break;
       } catch (_) {
-        // Fallback below
+        if (attempt === 0) {
+          await new Promise(r => setTimeout(r, 3000));
+          continue;
+        }
       }
     }
 
-    // Offline preview fallback with accurate ground-truth for DOC001 samples
-    await new Promise(r => setTimeout(r, 380));
-    const sample = window.TransifyData.brailleSamples.find(s =>
-      file.name && file.name.toUpperCase().includes(s.id)
-    );
-    const iqa = await this.computeLocalIQA(file);
-    if (!iqa.accepted) {
-      return {
-        success: false,
-        error: {
-          rejection_reason: iqa.rejection_reason,
-          metrics: iqa.metrics,
-          user_guidance: iqa.remediation_guidance
-        }
-      };
-    }
-
-    const text = sample
-      ? sample.groundTruth
-      : (standard === 'bharati'
-          ? 'স্বাগতম ট্রান্সিফাই'
-          : 'Sample Braille document decoded in preview mode.');
-    const cellCount = sample ? sample.cells : text.replace(/\s+/g, '').length;
-    const lineCount = sample ? sample.lines : text.split('\n').length;
-    const coveragePct = sample ? sample.coverage : 88.5;
-    const confidentCells = Math.round((coveragePct / 100) * cellCount);
-
     return {
-      success: true,
-      data: {
-        text,
-        mean_confidence: sample ? sample.confidence : 0.912,
-        cell_count: cellCount,
-        line_count: lineCount,
-        read_coverage: {
-          percentage: coveragePct,
-          confident_cells: confidentCells,
-          total_cells: cellCount,
-          summary: `${confidentCells}/${cellCount} cells decoded`
-        },
-        qa_metrics: iqa.metrics
+      success: false,
+      error: {
+        rejection_reason: 'AI server is waking up or unreachable.',
+        metrics: {},
+        user_guidance: 'Please wait a few seconds and click Translate Image again.'
       }
     };
   },
 
   /* ---------- Shared TTS Endpoint Fallback ---------- */
   async serverTTS(text, lang = 'en-US') {
-    const online = await this.probeBackend();
-    if (!online) return null;
     try {
-      const res = await fetch(this.resolveUrl('/api/tts'), {
+      const res = await this._fetchWithTimeout('/api/tts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text, voice: lang, speed: 1.0 })
-      });
+      }, 20000);
       if (!res.ok) return null;
+      this.backendState = 'online';
       return await res.json();
     } catch (_) {
       return null;

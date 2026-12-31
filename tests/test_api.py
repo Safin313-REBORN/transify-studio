@@ -113,6 +113,46 @@ def test_sign_process_frame_and_reset():
     assert r_rst.json()["success"] is True
 
 
+def test_sign_per_session_isolation():
+    hand_path = ROOT / "src" / "frontend" / "assets" / "images" / "module-sign-official.webp"
+    assert hand_path.exists()
+    hand_img = cv2.resize(cv2.imread(str(hand_path)), (640, 480))
+    hand_b64 = _make_jpeg_b64(hand_img)
+    blank_b64 = _make_jpeg_b64(np.zeros((240, 320, 3), dtype=np.uint8))
+
+    client.post("/api/sign/reset", json={"session_id": "user-a"})
+    client.post("/api/sign/reset", json={"session_id": "user-b"})
+
+    statuses_a = []
+    for _ in range(3):
+        ra = client.post("/api/sign/process_frame", json={
+            "image_b64": hand_b64,
+            "mode": "expressions",
+            "language_mode": "asl",
+            "roi": [0.06, 0.04, 0.94, 0.96],
+            "session_id": "user-a",
+        })
+        assert ra.status_code == 200
+        statuses_a.append(ra.json())
+
+        # Interleave empty frame from a DIFFERENT session — must NEVER reset user-a!
+        rb = client.post("/api/sign/process_frame", json={
+            "image_b64": blank_b64,
+            "mode": "expressions",
+            "language_mode": "asl",
+            "session_id": "user-b",
+        })
+        assert rb.status_code == 200
+        assert rb.json()["hand_detected"] is False
+
+    assert statuses_a[0]["status"] == "ANALYZING" and statuses_a[0]["votes"] == 1
+    assert statuses_a[1]["status"] == "ANALYZING" and statuses_a[1]["votes"] == 2
+    assert statuses_a[2]["status"] == "CONFIRMED"
+    assert statuses_a[2]["votes"] == 3
+    assert statuses_a[2]["required_votes"] == 3
+    assert len(statuses_a[2]["landmarks"]) == 21
+
+
 def test_sign_fingerspell_and_sentence():
     client.post("/api/sign/fingerspell/reset")
     for ch in ("H", "I", "X"):
